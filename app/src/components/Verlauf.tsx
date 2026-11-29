@@ -11,6 +11,38 @@ function schritt(spanne: number) {
   return 10 * p;
 }
 
+const MIN = 60000, STD = 3600000, TAG = 86400000;
+
+/**
+ * Beschriftung der Zeitachse – unabhängig davon, wie viele Messpunkte es gibt
+ * (auch wenn der Verlauf erst eine Stunde alt ist). Höchstens 8 Marken, auf runde Zeiten gelegt.
+ */
+export function zeitTicks(t0: number, t1: number): { zeit: string; text: string }[] {
+  const spanne = Math.max(t1 - t0, 1);
+  const schritte = [10 * MIN, 15 * MIN, 30 * MIN, STD, 2 * STD, 3 * STD, 6 * STD, 12 * STD, TAG, 2 * TAG, 7 * TAG, 14 * TAG];
+  const s = schritte.find((x) => spanne / x <= 8);
+  const erg: { zeit: string; text: string }[] = [];
+  if (s) {
+    // Startpunkt auf lokale volle Zeit runden (Tage: Mitternacht, Wochen: Montag)
+    const start = new Date(t0);
+    if (s < STD) start.setMinutes(Math.ceil(start.getMinutes() / (s / MIN)) * (s / MIN), 0, 0);
+    else if (s < TAG) { start.setMinutes(0, 0, 0); if (start.getTime() < t0) start.setHours(start.getHours() + 1); while (start.getHours() % (s / STD)) start.setHours(start.getHours() + 1); }
+    else { start.setHours(0, 0, 0, 0); if (start.getTime() < t0) start.setDate(start.getDate() + 1); if (s >= 7 * TAG) while (start.getDay() !== 1) start.setDate(start.getDate() + 1); }
+    for (const z = new Date(start); z.getTime() <= t1; s < TAG ? z.setTime(z.getTime() + s) : z.setDate(z.getDate() + s / TAG)) {
+      const text = s < TAG
+        ? (z.getMinutes() ? `${z.getHours()}:${String(z.getMinutes()).padStart(2, '0')}` : `${z.getHours()} Uhr`)
+        : spanne <= 8 * TAG ? z.toLocaleDateString('de-DE', { weekday: 'short' }) : z.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+      erg.push({ zeit: z.toISOString(), text });
+    }
+  } else {
+    // länger als ~3 Monate: Monatsanfänge 
+    const z = new Date(t0); z.setHours(0, 0, 0, 0); z.setDate(1); if (z.getTime() < t0) z.setMonth(z.getMonth() + 1);
+    const jeder = 1;
+    for (; z.getTime() <= t1; z.setMonth(z.getMonth() + jeder)) erg.push({ zeit: z.toISOString(), text: z.toLocaleDateString('de-DE', { month: 'short' }).replace('.', '') });
+  }
+  return erg;
+}
+
 function pfadAus(punkte: Punkt[], x: (t: string) => number, y: (v: number) => number) {
   // Linie mit Lücken bei fehlenden Werten
   let pfad = '';
@@ -74,16 +106,7 @@ export function Verlauf({ titel, punkte, einheit, farbe, max, tage, bereich = 'n
   const pfad2 = reihe2 ? pfadAus(reihe2.punkte, x, y) : '';
 
   const d = (t: string) => new Date(t);
-  const ticksX =
-    tage === 1 ? punkte.filter((p) => d(p.zeit).getMinutes() < 10 && d(p.zeit).getHours() % 6 === 0)
-    : tage <= 7 ? punkte.filter((p) => d(p.zeit).getHours() === 0)
-    : tage <= 31 ? punkte.filter((p) => d(p.zeit).getDay() === 1)
-    : punkte.filter((p) => d(p.zeit).getDate() === 1);
-  const fmtX = (t: string) =>
-    tage === 1 ? `${d(t).getHours()} Uhr`
-    : tage <= 7 ? d(t).toLocaleDateString('de-DE', { weekday: 'short' })
-    : tage <= 31 ? d(t).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })
-    : d(t).toLocaleDateString('de-DE', { month: 'short' }).replace('.', '');
+  const ticksX = zeitTicks(t0, t1);
   const fmtZeit = (t: string) =>
     tage <= 7 ? d(t).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
     : d(t).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: tage > 31 ? '2-digit' : undefined });
@@ -123,8 +146,8 @@ export function Verlauf({ titel, punkte, einheit, farbe, max, tage, bereich = 'n
             <text x={L - 5} y={y(v)} textAnchor="end" dominantBaseline="central" fontSize="10" fill="currentColor" className="text-slate-500">{Math.round(v * 10) / 10}</text>
           </g>
         ))}
-        {ticksX.map((p) => (
-          <text key={p.zeit} x={x(p.zeit)} y={H - 6} textAnchor="middle" fontSize="10" fill="currentColor" className="text-slate-500">{fmtX(p.zeit)}</text>
+        {ticksX.map((tk) => (
+          <text key={tk.zeit} x={x(tk.zeit)} y={H - 6} textAnchor="middle" fontSize="10" fill="currentColor" className="text-slate-500">{tk.text}</text>
         ))}
         {reihe2 && (
           <>
