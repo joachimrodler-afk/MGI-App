@@ -326,6 +326,22 @@ export interface PilotEingabe {
 }
 
 // ---------------------------------------------------------------- Eigene Wetterstation
+export interface WetterVerlaufPunkt {
+  zeit: string;
+  temperatur: number | null; // Mittelwert (24 h: Einzelmessung)
+  tempMin?: number | null; // nur Tageswerte
+  tempMax?: number | null;
+  wind: number | null; // km/h, Mittelwert
+  windMax: number | null; // km/h, Spitze im Zeitraum (24 h: null)
+  luftdruck: number | null;
+  luftfeuchte: number | null;
+}
+
+export interface WetterVerlaufAntwort {
+  tage: 1 | 7 | 30 | 365;
+  punkte: WetterVerlaufPunkt[];
+}
+
 export interface WetterstationAntwort {
   erreichbar: boolean;
   daten?: {

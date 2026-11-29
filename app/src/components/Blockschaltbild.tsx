@@ -32,7 +32,7 @@ export function BlockschaltbildWetterstation() {
   return (
     <figure className="my-2">
       <svg viewBox="0 0 360 400" className="h-auto w-full" role="img" aria-labelledby="bsb-titel">
-        <title id="bsb-titel">Blockschaltbild der Wetterstation: Anemometer (Windgeschwindigkeit, 4–20 mA über 120 Ω an GPIO 34), Windfahne (Windrichtung), BME280 und Akkuspannung an ESP32, Ausgang Rabenschreck, WLAN zu Wettermonster und App</title>
+        <title id="bsb-titel">Blockschaltbild der Wetterstation: Anemometer (Windgeschwindigkeit, 4–20 mA über 120 Ω an GPIO 34), Windfahne (Windrichtung), BME280 und Akkuspannung an ESP32, Ausgang Rabenschreck, WLAN zur App, die die Werte alle 10 Minuten für den Verlauf speichert</title>
         <defs>
           <marker id="mgi-pfeil" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" className="fill-slate-500 dark:fill-slate-400" />
@@ -63,7 +63,7 @@ export function BlockschaltbildWetterstation() {
         <Box x={4} y={262} w={200} h={46} titel="Router am Platz" unter="Internet" art="netz" />
         <Pfeil d="M60,308 V338" />
         <Pfeil d="M150,308 V322 H270 V338" />
-        <Box x={4} y={340} w={168} h={52} titel="Wettermonster" unter="Upload alle 10 min" art="netz" />
+        <Box x={4} y={340} w={168} h={52} titel="Wetter-Verlauf" unter="Tabelle, alle 10 min" art="netz" />
         <Box x={188} y={340} w={168} h={52} titel="MGI-App" unter="Messwerte (Port 81)" art="netz" />
       </svg>
       <figcaption className="mt-1 text-center text-xs text-slate-500">Blockschaltbild nach der Firmware Wetterstation 5.0</figcaption>

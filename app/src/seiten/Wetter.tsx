@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { Icon } from '../components/Icon';
-import { ExternerLink, Fehler, Laden, Seite, useLaden } from '../components/ui';
-import { config } from '../config';
+import { Fehler, Laden, Seite, useLaden } from '../components/ui';
+import { Verlauf } from '../components/Verlauf';
 import { api, erinnere, merke } from '../lib/api';
 import { useEinstellungen } from '../lib/einstellungen';
 import { klassen, uhrzeit, vorZeit } from '../lib/helfer';
-import type { WetterstationAntwort } from '../lib/model';
+import type { WetterstationAntwort, WetterVerlaufAntwort, WetterVerlaufPunkt } from '../lib/model';
 import { himmelsrichtung, ladeWetter, wetterText, windAmpel, type WetterJetzt } from '../lib/wetter';
 
 const GRAD: Record<string, number> = { N: 0, NO: 45, O: 90, SO: 135, S: 180, SW: 225, W: 270, NW: 315 };
@@ -22,6 +23,92 @@ function Kompass({ grad, label }: { grad: number; label: string }) {
         <path d="M50 22 L58 42 L52 40 L52 74 L48 74 L48 40 L42 42 Z" fill="#d7262b" />
       </g>
     </svg>
+  );
+}
+
+const ZEITRAEUME = [
+  { tage: 1, text: '24 Std.' },
+  { tage: 7, text: '7 Tage' },
+  { tage: 30, text: '30 Tage' },
+  { tage: 365, text: 'Jahr' },
+] as const;
+type Zeitraum = (typeof ZEITRAEUME)[number]['tage'];
+
+const FARBE = {
+  temp: { hell: '#d7262b', dunkel: '#f87171' },
+  kalt: { hell: '#1e6fd9', dunkel: '#7ab3f0' },
+  wind: { hell: '#0f766e', dunkel: '#5eead4' },
+  boe: { hell: '#b45309', dunkel: '#f6b73c' },
+  druck: { hell: '#6d28d9', dunkel: '#c4b5fd' },
+  feuchte: { hell: '#1e6fd9', dunkel: '#7ab3f0' },
+};
+
+const zahl = (v: number | null, n = 1) => (v === null ? '–' : v.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }));
+const reihe = (p: WetterVerlaufPunkt[], f: (x: WetterVerlaufPunkt) => number | null | undefined) => p.map((x) => ({ zeit: x.zeit, wert: f(x) ?? null }));
+function extrem(werte: (number | null | undefined)[], art: 'min' | 'max') {
+  const w = werte.filter((v): v is number => typeof v === 'number');
+  return w.length ? (art === 'min' ? Math.min(...w) : Math.max(...w)) : null;
+}
+
+/** Verlauf der eigenen Wetterstation (Ersatz für Wettermonster) */
+function WetterVerlauf() {
+  const [tage, setTage] = useState<Zeitraum>(1);
+  const verlauf = useLaden(() => api<WetterVerlaufAntwort>('wetter_verlauf', { tage }), [tage]);
+  const p = verlauf.daten?.tage === tage ? verlauf.daten.punkte : [];
+  const tageswerte = tage >= 30;
+  const tief = extrem(p.map((x) => (tageswerte ? x.tempMin : x.temperatur)), 'min');
+  const hoch = extrem(p.map((x) => (tageswerte ? x.tempMax : x.temperatur)), 'max');
+  const spitze = extrem(p.map((x) => x.windMax ?? x.wind), 'max');
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-bold">Verlauf</h2>
+        <div className="flex rounded-xl bg-himmel-100 p-1 dark:bg-slate-800">
+          {ZEITRAEUME.map((z) => (
+            <button key={z.tage} onClick={() => setTage(z.tage)} aria-pressed={tage === z.tage}
+              className={klassen('min-h-9 rounded-lg px-2.5 text-sm font-semibold', tage === z.tage ? 'bg-white shadow dark:bg-slate-700' : '')}>
+              {z.text}
+            </button>
+          ))}
+        </div>
+      </div>
+      {verlauf.laedt && <Laden />}
+      {verlauf.fehler && <Fehler fehler={verlauf.fehler} nochmal={verlauf.neu} />}
+      {!verlauf.laedt && verlauf.daten && p.length < 2 && (
+        <p className="karte p-4 text-sm text-slate-600 dark:text-slate-400">
+          {tageswerte
+            ? 'Noch zu wenige Tageswerte. Sie entstehen jeden Morgen aus den Messungen des Vortags.'
+            : 'Der Verlauf wird gerade aufgebaut. Die Messwerte werden alle 10 Minuten gespeichert.'}
+        </p>
+      )}
+      {!verlauf.laedt && p.length >= 2 && (
+        <>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="karte p-2"><p className="font-bold">{zahl(tief)} °C</p><p className="text-xs text-slate-500">Tiefstwert</p></div>
+            <div className="karte p-2"><p className="font-bold">{zahl(hoch)} °C</p><p className="text-xs text-slate-500">Höchstwert</p></div>
+            <div className="karte p-2"><p className="font-bold">{zahl(spitze, 0)} km/h</p><p className="text-xs text-slate-500">Wind-Spitze</p></div>
+          </div>
+          {tageswerte ? (
+            <Verlauf titel="Temperatur" einheit="°C" tage={tage} bereich="auto" nachkomma={1} farbe={FARBE.temp} name="Höchstwert"
+              punkte={reihe(p, (x) => x.tempMax)} reihe2={{ name: 'Tiefstwert', farbe: FARBE.kalt, punkte: reihe(p, (x) => x.tempMin) }} />
+          ) : (
+            <Verlauf titel="Temperatur" einheit="°C" tage={tage} bereich="auto" nachkomma={1} farbe={FARBE.temp} punkte={reihe(p, (x) => x.temperatur)} />
+          )}
+          {tage === 1 ? (
+            <Verlauf titel="Wind" einheit="km/h" tage={tage} max={Math.max(20, Math.ceil((spitze ?? 0) / 10) * 10)} farbe={FARBE.wind} punkte={reihe(p, (x) => x.wind)} />
+          ) : (
+            <Verlauf titel="Wind" einheit="km/h" tage={tage} max={Math.max(20, Math.ceil((spitze ?? 0) / 10) * 10)} farbe={FARBE.wind} name="Mittel"
+              punkte={reihe(p, (x) => x.wind)} reihe2={{ name: 'Spitze', farbe: FARBE.boe, punkte: reihe(p, (x) => x.windMax) }} />
+          )}
+          <Verlauf titel="Luftdruck" einheit="hPa" tage={tage} bereich="auto" farbe={FARBE.druck} punkte={reihe(p, (x) => x.luftdruck)} />
+          <Verlauf titel="Luftfeuchte" einheit="%" tage={tage} max={100} farbe={FARBE.feuchte} punkte={reihe(p, (x) => x.luftfeuchte)} />
+          <p className="text-center text-xs text-slate-500">
+            {tageswerte ? 'Tageswerte der MGI-Wetterstation' : tage === 7 ? 'Stundenmittel der MGI-Wetterstation' : 'Messungen der MGI-Wetterstation alle 10 Minuten'}
+          </p>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -122,10 +209,7 @@ export default function Wetter() {
           </>
         )}
 
-        <ExternerLink href={config.wetter.stationUrl}
-          className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white font-semibold text-himmel-700 ring-1 ring-himmel-300 dark:bg-slate-800 dark:text-himmel-200">
-          <Icon name="extern" className="h-5 w-5" /> Verlauf bei Wettermonster
-        </ExternerLink>
+        <WetterVerlauf />
       </div>
     </Seite>
   );

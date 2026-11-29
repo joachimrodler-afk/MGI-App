@@ -48,11 +48,6 @@ export const config = {
     webUrl: 'http://mgi-ism.ddns.net:8080/',
   },
 
-  wetter: {
-    /** Vereins-Wetterstation bei Wettermonster (Link) */
-    stationUrl: 'https://wettermonster.de/wetterdetails?id=1356546',
-  },
-
   /** Arbeitsdienst-Liste (Google-Tabelle im Vereins-Drive) – Mitglieder tragen sich dort ein */
   arbeitsdienstUrl: 'https://docs.google.com/spreadsheets/d/1JmdUEeU4ioUFeHaxiUrYIoH8fhXx-LL8zA88nC-rPaA/edit',
 

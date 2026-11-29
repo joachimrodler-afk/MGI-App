@@ -6,6 +6,7 @@
  *   - Mitgliederverwaltung
  *   - Kalender (ICS-Feed von kalender.digital -> JSON)
  *   - Bluetti-Status (ESP32 /api/status) und Verlauf (ThingSpeak)
+ *   - Wetterstation: Live-Werte und eigener Verlauf (alle 10 min in der Tabelle, Ersatz für Wettermonster)
  *   - Foto-Upload in den Google-Drive-Ordner der Homepage-Galerie
  *   - Wettbewerbe, Wertungsarten (Formeln), Wertungen
  *   - Wer ist am Platz?, Schwarzes Brett, Nachweis-Erinnerungen
@@ -66,6 +67,9 @@ var BLAETTER = {
   Technik: ['id', 'reihenfolge', 'json'],
   Nachweise: ['mitgliedId', 'name', 'kenntnisnachweis', 'eid', 'versicherung', 'gemeldet'],
   PushAbos: ['fcmToken', 'mitgliedId', 'einstellungen', 'erstellt'],
+  // Wetter-Verlauf: Rohwerte alle 10 min (ca. 1 Jahr), Tageswerte dauerhaft
+  Wetterverlauf: ['zeit', 'temperatur', 'wind', 'richtung', 'luftdruck', 'luftfeuchte', 'batterie'],
+  Wettertage: ['datum', 'temp_min', 'temp_max', 'temp_mittel', 'wind_mittel', 'wind_max', 'luftdruck', 'luftfeuchte', 'messungen'],
 };
 
 // =====================================================================
@@ -121,6 +125,7 @@ var AKTIONEN = {
   bluetti: { recht: 'lesen', fn: function () { return bluetti_(); } },
   bluetti_verlauf: { recht: 'lesen', fn: bluettiVerlauf_ },
   wetterstation: { recht: 'lesen', fn: function () { return wetterstation_(); } },
+  wetter_verlauf: { recht: 'lesen', fn: wetterVerlauf_ },
   einstellungen: { recht: 'offen', fn: einstellungenLesen_ },
   einstellungen_speichern: { recht: 'admin', fn: einstellungenSpeichern_ },
   // Fotos
@@ -208,6 +213,7 @@ function setup() {
   ScriptApp.getProjectTriggers().forEach(function (tr) { ScriptApp.deleteTrigger(tr); });
   ScriptApp.newTrigger('taeglich').timeBased().atHour(7).everyDays(1).inTimezone(TZ).create();
   ScriptApp.newTrigger('stuendlich').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('wetterSpeichern').timeBased().everyMinutes(10).create();
   console.log('Setup fertig.');
 }
 
@@ -216,6 +222,7 @@ function taeglich() {
   try { terminErinnerungen_(); } catch (e) { console.error(e); }
   try { nachweisErinnerungen_(); } catch (e) { console.error(e); }
   try { arbeitsdienstErinnerungen_(); } catch (e) { console.error(e); }
+  try { wetterTageAbschliessen_(); } catch (e) { console.error(e); }
   aufraeumen_();
 }
 
@@ -223,6 +230,14 @@ function taeglich() {
 function stuendlich() {
   try { neueTermineMelden_(); } catch (e) { console.error(e); }
   try { flugbuchAutoBeenden_(); } catch (e) { console.error(e); }
+  try { wetterTriggerSicherstellen_(); } catch (e) { console.error(e); }
+}
+
+/** Legt den 10-Minuten-Trigger für den Wetter-Verlauf an, falls er fehlt (Update ohne neues setup()) */
+function wetterTriggerSicherstellen_() {
+  var da = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'wetterSpeichern'; });
+  if (!da) ScriptApp.newTrigger('wetterSpeichern').timeBased().everyMinutes(10).create();
+  return !da;
 }
 
 function aufraeumen_() {
@@ -805,6 +820,174 @@ function wetterstation_() {
   return erg;
 }
 
+// ---------------------------------------------------------------------
+// Wetter-Verlauf (Ersatz für Wettermonster)
+// ---------------------------------------------------------------------
+// Trigger alle 10 min: aktuellen Messwert ins Blatt „Wetterverlauf“ schreiben.
+// Täglich: abgeschlossene Tage zu Tageswerten („Wettertage“) verdichten,
+// Rohwerte älter als WETTER_ROH_TAGE löschen.
+
+var WETTER_ROH_TAGE = 400;
+
+/** Trigger (alle 10 min, wird von setup() angelegt) */
+function wetterSpeichern() {
+  try { wetterSpeichern_(); } catch (e) { console.error(e); }
+}
+
+function wetterSpeichern_() {
+  CacheService.getScriptCache().remove('wetterstation');
+  var w = wetterstation_();
+  if (!w.erreichbar || !w.daten) return false;
+  var d = w.daten;
+  zeileAnhaengen_('Wetterverlauf', ["'" + w.zeit, d.temperatur, d.wind, d.richtung || '', d.luftdruck, d.luftfeuchte, d.batterie]);
+  return true;
+}
+
+function zeitIso_(v) {
+  if (v instanceof Date) return v.toISOString();
+  return String(v || '').replace(/^'/, '');
+}
+
+function datumText_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, TZ, 'yyyy-MM-dd');
+  return String(v || '').replace(/^'/, '').slice(0, 10);
+}
+
+function zahlOderNull_(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  var n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+
+/** Die letzten n Datenzeilen eines Blatts als Objekte (schneller als das ganze Blatt) */
+function letzteZeilen_(name, n) {
+  var sh = blatt_(name);
+  var letzte = sh.getLastRow();
+  if (letzte < 2) return [];
+  var breite = sh.getLastColumn();
+  var kopf = sh.getRange(1, 1, 1, breite).getValues()[0].map(String);
+  var von = Math.max(2, letzte - n + 1);
+  return sh.getRange(von, 1, letzte - von + 1, breite).getValues().map(function (z) {
+    var o = {};
+    kopf.forEach(function (k, i) { o[k] = z[i]; });
+    return o;
+  });
+}
+
+function wetterRoh_(seitMs) {
+  var tage = Math.ceil((Date.now() - seitMs) / 86400000) + 1;
+  return letzteZeilen_('Wetterverlauf', tage * 160).map(function (r) {
+    return {
+      zeit: zeitIso_(r.zeit),
+      temperatur: zahlOderNull_(r.temperatur),
+      wind: zahlOderNull_(r.wind),
+      luftdruck: zahlOderNull_(r.luftdruck),
+      luftfeuchte: zahlOderNull_(r.luftfeuchte),
+    };
+  }).filter(function (p) { var t = new Date(p.zeit).getTime(); return !isNaN(t) && t >= seitMs; });
+}
+
+function mittel_(werte) {
+  var w = werte.filter(function (x) { return x !== null; });
+  if (!w.length) return null;
+  return Math.round((w.reduce(function (a, b) { return a + b; }, 0) / w.length) * 10) / 10;
+}
+function maxi_(werte) {
+  var w = werte.filter(function (x) { return x !== null; });
+  return w.length ? Math.max.apply(null, w) : null;
+}
+function mini_(werte) {
+  var w = werte.filter(function (x) { return x !== null; });
+  return w.length ? Math.min.apply(null, w) : null;
+}
+
+/** Messwerte zu Gruppen zusammenfassen (z. B. je Stunde) */
+function wetterGruppieren_(punkte, schluessel) {
+  var gruppen = {};
+  var reihenfolge = [];
+  punkte.forEach(function (p) {
+    var k = schluessel(p);
+    if (!gruppen[k]) { gruppen[k] = []; reihenfolge.push(k); }
+    gruppen[k].push(p);
+  });
+  return reihenfolge.map(function (k) {
+    var g = gruppen[k];
+    var feld = function (f) { return g.map(function (p) { return p[f]; }); };
+    return {
+      schluessel: k,
+      zeit: g[0].zeit,
+      temperatur: mittel_(feld('temperatur')),
+      tempMin: mini_(feld('temperatur')),
+      tempMax: maxi_(feld('temperatur')),
+      wind: mittel_(feld('wind')),
+      windMax: maxi_(feld('wind')),
+      luftdruck: mittel_(feld('luftdruck')),
+      luftfeuchte: mittel_(feld('luftfeuchte')),
+      messungen: g.length,
+    };
+  });
+}
+
+/** Täglich: fertige Tage (vor heute) als Tageswerte speichern, alte Rohwerte löschen */
+function wetterTageAbschliessen_() {
+  var heute = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  var vorhanden = letzteZeilen_('Wettertage', 1);
+  var letzterTag = vorhanden.length ? datumText_(vorhanden[0].datum) : '';
+  var roh = wetterRoh_(Date.now() - 40 * 86400000);
+  var tage = wetterGruppieren_(roh, function (p) { return Utilities.formatDate(new Date(p.zeit), TZ, 'yyyy-MM-dd'); });
+  var neu = 0;
+  tage.forEach(function (t) {
+    if (t.schluessel >= heute || (letzterTag && t.schluessel <= letzterTag)) return;
+    zeileAnhaengen_('Wettertage', ["'" + t.schluessel, t.tempMin, t.tempMax, t.temperatur, t.wind, t.windMax, t.luftdruck, t.luftfeuchte, t.messungen]);
+    neu++;
+  });
+  // Rohwerte nach WETTER_ROH_TAGE löschen (Blatt ist zeitlich sortiert)
+  var sh = blatt_('Wetterverlauf');
+  var letzte = sh.getLastRow();
+  if (letzte > 1) {
+    var grenze = Date.now() - WETTER_ROH_TAGE * 86400000;
+    var zeiten = sh.getRange(2, 1, letzte - 1, 1).getValues();
+    var alt = 0;
+    while (alt < zeiten.length && new Date(zeitIso_(zeiten[alt][0])).getTime() < grenze) alt++;
+    if (alt > 0) sh.deleteRows(2, alt);
+  }
+  return neu;
+}
+
+/** Aktion wetter_verlauf: { tage: 1 | 7 | 30 | 365 } */
+function wetterVerlauf_(d) {
+  var tage = [1, 7, 30, 365].indexOf(Number(d.tage)) >= 0 ? Number(d.tage) : 1;
+  var cache = CacheService.getScriptCache();
+  var key = 'wv_' + tage;
+  var c = cache.get(key);
+  if (c) return JSON.parse(c);
+  var seit = Date.now() - tage * 86400000;
+  var punkte;
+  if (tage === 1) {
+    punkte = wetterRoh_(seit).map(function (p) {
+      return { zeit: p.zeit, temperatur: p.temperatur, wind: p.wind, windMax: null, luftdruck: p.luftdruck, luftfeuchte: p.luftfeuchte };
+    });
+  } else if (tage === 7) {
+    punkte = wetterGruppieren_(wetterRoh_(seit), function (p) { return p.zeit.slice(0, 13); }).map(function (g) {
+      return { zeit: g.schluessel + ':00:00.000Z', temperatur: g.temperatur, wind: g.wind, windMax: g.windMax, luftdruck: g.luftdruck, luftfeuchte: g.luftfeuchte };
+    });
+  } else {
+    var ab = Utilities.formatDate(new Date(seit), TZ, 'yyyy-MM-dd');
+    punkte = letzteZeilen_('Wettertage', tage + 5).map(function (r) {
+      var datum = datumText_(r.datum);
+      return {
+        zeit: datum + 'T12:00:00', datum: datum,
+        temperatur: zahlOderNull_(r.temp_mittel), tempMin: zahlOderNull_(r.temp_min), tempMax: zahlOderNull_(r.temp_max),
+        wind: zahlOderNull_(r.wind_mittel), windMax: zahlOderNull_(r.wind_max),
+        luftdruck: zahlOderNull_(r.luftdruck), luftfeuchte: zahlOderNull_(r.luftfeuchte),
+      };
+    }).filter(function (p) { return p.datum >= ab; });
+  }
+  var erg = { tage: tage, punkte: punkte };
+  try { cache.put(key, JSON.stringify(erg), tage <= 7 ? 300 : 3600); } catch (e) { /* zu groß */ }
+  return erg;
+}
+
 // =====================================================================
 // Einstellungen (Platzordnung, Notfall, Windgrenzen …)
 // =====================================================================
@@ -1270,7 +1453,7 @@ function technikStandard_() {
     {
       titel: 'Wetterstation', icon: 'wind', grafik: 'wetterstation', nurMitglieder: false,
       text: [
-        'Die Wetterstation am Platz misst Wind, Temperatur, Luftfeuchte und Luftdruck. Die Werte erscheinen in der App unter **Wetter** und auf Wettermonster.',
+        'Die Wetterstation am Platz misst Wind, Temperatur, Luftfeuchte und Luftdruck. Die Werte erscheinen in der App unter **Wetter**, mit Verlauf über 24 Stunden, 7 Tage, 30 Tage und ein Jahr.',
         '## Aufbau',
         '- **Steuerung:** ESP32 (NodeMCU-32S) mit WLAN, Hardware-Watchdog (30 s) und Update über WLAN (OTA)',
         '- **Temperatur, Luftfeuchte, Luftdruck:** Sensor BME280 am I²C-Bus (Adresse 0x76)',
@@ -1280,8 +1463,8 @@ function technikStandard_() {
         '- **Rabenschreck:** Schaltausgang GPIO 14, ein- und ausschaltbar über die Weboberfläche',
         '## Ablauf',
         '- Messung alle 30 Sekunden, Werte werden geglättet',
-        '- alle 10 Minuten Upload an Wettermonster',
-        '- Messwert-Seite im Netz (Port 81), die auch die App abruft',
+        '- Messwert-Seite im Netz (Port 81), die die App abruft',
+        '- die App speichert die Werte alle 10 Minuten in der Vereins-Tabelle (Verlauf)',
         '- Neustart automatisch nach 1000 Sendeintervallen oder wenn sich die Software aufhängt',
       ].join('\n'),
     },

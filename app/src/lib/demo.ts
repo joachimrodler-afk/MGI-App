@@ -295,6 +295,7 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
       });
       return fertig({ eingerichtet: true, punkte });
     }
+    case 'wetter_verlauf': return fertig(demoWetterVerlauf(Number(d.tage)));
     case 'einstellungen': return fertig(db.einstellungen);
     case 'einstellungen_speichern':
       admin();
@@ -573,12 +574,43 @@ function demoTechnik(): TechnikAbschnitt[] {
   const a = (titel: string, icon: string, text: string, extra: Partial<TechnikAbschnitt> = {}, i = 0): TechnikAbschnitt =>
     ({ id: 't' + i, titel, icon, text, grafik: '', nurMitglieder: false, bilder: [], reihenfolge: i + 1, ...extra });
   return [
-    a('Wetterstation', 'wind', 'Die Wetterstation am Platz misst Wind, Temperatur, Luftfeuchte und Luftdruck.\n## Aufbau\n- **Steuerung:** ESP32 (NodeMCU-32S)\n- **Temperatur, Luftfeuchte, Luftdruck:** BME280 (I²C)\n- **Wind:** Anemometer 4–20 mA, Windfahne analog\n## Ablauf\n- Messung alle 30 Sekunden\n- alle 10 Minuten Upload an Wettermonster', { grafik: 'wetterstation' }, 0),
+    a('Wetterstation', 'wind', 'Die Wetterstation am Platz misst Wind, Temperatur, Luftfeuchte und Luftdruck.\n## Aufbau\n- **Steuerung:** ESP32 (NodeMCU-32S)\n- **Temperatur, Luftfeuchte, Luftdruck:** BME280 (I²C)\n- **Wind:** Anemometer 4–20 mA, Windfahne analog\n## Ablauf\n- Messung alle 30 Sekunden\n- Verlauf: alle 10 Minuten in der Vereins-Tabelle', { grafik: 'wetterstation' }, 0),
     a('Stromversorgung', 'akku', 'Der Platz wird komplett mit Solarstrom versorgt.\n## Gartenhaus\n- **Bluetti AC200MAX** mit 2 × **B300** – zusammen **8.192 Wh**\n- **Solar:** 2 × 500 Wp über DC-Trennschalter\n## 12-V-Ausgang\n- Wetterstation, WLAN-Router, DC-DC-Wandler\n## 230-V-Ausgang\n- Mähroboter, RTK-Antenne, Kühlschrank\n## An den Tischen\n- **Pufferbatterie:** LiFePO₄, 12,8 V, 100 Ah', { grafik: 'strom' }, 4),
     a('Walze', 'schaufel', '_Bitte ergänzen._\n## Wozu\n- …\n## Bedienung\n- …', {}, 1),
     a('Dixi-Toilette', 'schloss', '**Zahlenkombination Schloss:** 0-0-0-0 (Demo)\n\nBitte nach Benutzung wieder abschließen.', { nurMitglieder: true }, 2),
     a('Ladesteckdosen', 'akku', 'Die Ladeanschlüsse an zwei Tischen hängen an der **Pufferbatterie**. An jedem Tisch gibt es **2 XT60-Anschlüsse**, jeder einzeln mit **15 Ampere** abgesichert.\n## Erlaubter Ladestrom\nJeder XT60-Anschluss ist mit 15 A abgesichert. Das reicht für rund 190 W Ladeleistung je Anschluss. Je mehr Zellen der Akku hat, desto kleiner muss der Ladestrom sein:\n| Akku | Ladeschluss | max. Ladestrom |\n|---|---|---:|\n| 3S | 12,6 V | 15 A |\n| 4S | 16,8 V | 11,2 A |\n| 5S | 21,0 V | 9,0 A |\n| 6S | 25,2 V | 7,5 A |\n| 7S | 29,4 V | 6,4 A |\n| 8S | 33,6 V | 5,6 A |\n_Faustregel: max. Ladestrom = 45 ÷ Zellenzahl (für LiPo mit 4,2 V je Zelle). Die Werte gelten je XT60-Anschluss._', { grafik: 'ladung' }, 3),
   ];
+}
+
+function demoWetterVerlauf(t: number) {
+  const tage = [1, 7, 30, 365].includes(t) ? t : 1;
+  const r = (x: number) => Math.round(x * 10) / 10;
+  if (tage <= 7) {
+    const n = tage === 1 ? 144 : 168;
+    const schritt = (tage * 86400000) / n;
+    const punkte = Array.from({ length: n }, (_, i) => {
+      const z = Date.now() - (n - i) * schritt;
+      const h = new Date(z).getHours() + new Date(z).getMinutes() / 60;
+      const wind = Math.max(0, 8 + 6 * Math.sin(((h - 9) / 24) * 2 * Math.PI) + 3 * Math.sin(i / 5));
+      return {
+        zeit: new Date(z).toISOString(), temperatur: r(4 + 4 * Math.sin(((h - 9) / 24) * 2 * Math.PI)), wind: r(wind),
+        windMax: tage === 1 ? null : r(wind * 1.6), luftdruck: r(965 + 4 * Math.sin(i / 40)), luftfeuchte: Math.round(85 - 10 * Math.sin(((h - 9) / 24) * 2 * Math.PI)),
+      };
+    });
+    return { tage, punkte };
+  }
+  const punkte = Array.from({ length: tage }, (_, i) => {
+    const tag = new Date(Date.now() - (tage - i) * 86400000);
+    const jahr = Math.sin(((tag.getMonth() * 30 + tag.getDate() - 105) / 365) * 2 * Math.PI);
+    const mittel = 9 + 10 * jahr + 2 * Math.sin(i / 3);
+    const wind = 9 + 4 * Math.sin(i / 4);
+    const datum = `${tag.getFullYear()}-${String(tag.getMonth() + 1).padStart(2, '0')}-${String(tag.getDate()).padStart(2, '0')}`;
+    return {
+      zeit: `${datum}T12:00:00`, temperatur: r(mittel), tempMin: r(mittel - 5), tempMax: r(mittel + 5),
+      wind: r(wind), windMax: r(wind * 2.4), luftdruck: r(963 + 6 * Math.sin(i / 6)), luftfeuchte: Math.round(78 - 12 * jahr),
+    };
+  });
+  return { tage, punkte };
 }
 
 function demoStation() {

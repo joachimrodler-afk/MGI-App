@@ -203,7 +203,7 @@ Alles weitere findest du unten unter **Mehr**:
 
 | Bereich | Was du dort findest |
 |---|---|
-| 🌬️ **Wetter** | Wind und Böen von der Vereins-Wetterstation, Vorhersage. Die **Ampel** zeigt, ob der Wind zum Fliegen passt. |
+| 🌬️ **Wetter** | Wind und Böen von der Vereins-Wetterstation, Vorhersage. Die **Ampel** zeigt, ob der Wind zum Fliegen passt. Unten der **Verlauf** (24 Std., 7 Tage, 30 Tage, Jahr). |
 | 📹 **Webcam** | Öffnet das Live-Video vom Platz. |
 | 🔋 **Strom** | Akkustand und Solarleistung der Bluetti. |
 | 📅 **Termine** | Alle Vereinstermine. |

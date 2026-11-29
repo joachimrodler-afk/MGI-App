@@ -27,6 +27,7 @@ function neueTabelle() {
       getDataRange: () => ({ getValues: () => { const w = Math.max(0, ...rows.map((r) => r.length)); return rows.map((r) => Array.from({ length: w }, (_, i) => r[i] ?? '')); } }),
       getLastRow: () => rows.length,
       deleteRow: (i) => rows.splice(i - 1, 1),
+      deleteRows: (i, n) => rows.splice(i - 1, n),
     };
     return sh;
   };
@@ -63,7 +64,7 @@ const ctx = {
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] ?? null, setProperty: (k, v) => (props[k] = v) }) },
   CacheService: { getScriptCache: () => ({ get: (k) => cache[k] ?? null, put: (k, v) => (cache[k] = v), remove: (k) => delete cache[k] }) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) },
-  ScriptApp: { getProjectTriggers: () => [], deleteTrigger: () => {}, newTrigger: () => ({ timeBased: () => ({ atHour: () => ({ everyDays: () => ({ inTimezone: () => ({ create: () => {} }) }) }), everyHours: () => ({ create: () => {} }) }) }) },
+  ScriptApp: { getProjectTriggers: () => [], deleteTrigger: () => {}, newTrigger: () => ({ timeBased: () => ({ atHour: () => ({ everyDays: () => ({ inTimezone: () => ({ create: () => {} }) }) }), everyHours: () => ({ create: () => {} }), everyMinutes: (m) => ({ create: () => { ctx.__minutenTrigger = m; } }) }) }) },
   ContentService: { createTextOutput: (t) => ({ setMimeType: () => t }), MimeType: { JSON: 'json' } },
   Utilities: {
     getUuid: () => crypto.randomUUID(),
@@ -598,4 +599,56 @@ console.log('Rabenschreck OK');
   assert.equal(k.pushGeraete, 2);
   assert.ok(liste.filter((m) => m.id !== klaus.mitgliedId).every((m) => typeof m.pushGeraete === 'number'));
   console.log('Push-Anzeige OK');
+}
+
+// Wetter-Verlauf (Ersatz für Wettermonster)
+{
+  const html10 = (t, w) => `<table><tr><td>Temperatur</td><td class="val">${t} °C</td></tr><tr><td>Windgeschwindigkeit</td><td class="val">${w} km/h</td></tr><tr><td>Windrichtung</td><td class="val">SW</td></tr><tr><td>Luftdruck</td><td class="val">960.0 hPa</td></tr><tr><td>Luftfeuchtigkeit</td><td class="val">80.0 %</td></tr><tr><td>Batteriespannung</td><td class="val">13.5 V</td></tr></table>`;
+  let stationHtml = html10(5.5, 12);
+  let stationOk = true;
+  ctx.UrlFetchApp.fetch = (url) => {
+    if (!stationOk) throw new Error('offline');
+    return { getResponseCode: () => 200, getContentText: () => stationHtml };
+  };
+  assert.equal(ctx.wetterTriggerSicherstellen_(), true);
+  assert.equal(ctx.__minutenTrigger, 10);
+  assert.equal(ctx.wetterSpeichern_(), true);
+  stationOk = false;
+  assert.equal(ctx.wetterSpeichern_(), false, 'offline: nichts speichern');
+  stationOk = true;
+  const roh = tabelle.blaetter.Wetterverlauf.rows;
+  assert.equal(roh.length, 2);
+  assert.equal(roh[1][1], 5.5); assert.equal(roh[1][3], 'SW');
+
+  // Ältere Messwerte nachbilden: vorgestern + gestern je 3 Werte, ein sehr alter Wert vorne
+  const tag = 86400000;
+  const alt = new Date(Date.now() - 500 * tag).toISOString();
+  const zeilen = [[alt, 1, 1, 'N', 1000, 50, 13]];
+  for (const [vor, temps, winde] of [[2, [2, 4, 6], [5, 10, 15]], [1, [-1, 0, 1], [20, 30, 40]]]) {
+    const basis = new Date(Date.now() - vor * tag); basis.setHours(10, 0, 0, 0);
+    temps.forEach((t, i) => zeilen.push([new Date(basis.getTime() + i * 3600000).toISOString(), t, winde[i], 'W', 960, 80, 13.4]));
+  }
+  roh.splice(1, 0, ...zeilen);
+  for (const k of Object.keys(cache)) if (k.startsWith('wv_')) delete cache[k];
+
+  const neu = ctx.wetterTageAbschliessen_();
+  assert.equal(neu, 2, 'zwei fertige Tage (sehr alter Wert liegt außerhalb von 40 Tagen)');
+  const tage = tabelle.blaetter.Wettertage.rows;
+  assert.equal(tage.length, 3);
+  assert.deepEqual(tage[1].slice(1, 6), [2, 6, 4, 10, 15]);
+  assert.deepEqual(tage[2].slice(1, 6), [-1, 1, 0, 30, 40]);
+  assert.ok(!roh.some((r) => r[0] === alt), 'Rohwerte älter als 400 Tage gelöscht');
+  assert.equal(ctx.wetterTageAbschliessen_(), 0, 'kein Tag doppelt');
+
+  const v1 = ok(rufe('wetter_verlauf', { tage: 1 }));
+  assert.equal(v1.tage, 1);
+  assert.ok(v1.punkte.length >= 1 && v1.punkte.every((p) => Date.now() - new Date(p.zeit).getTime() <= tag));
+  const v7 = ok(rufe('wetter_verlauf', { tage: 7 }));
+  assert.ok(v7.punkte.length >= 7);
+  assert.ok(v7.punkte.every((p) => !isNaN(new Date(p.zeit).getTime())));
+  const v30 = ok(rufe('wetter_verlauf', { tage: 30 }));
+  assert.equal(v30.punkte.length, 2);
+  assert.equal(v30.punkte[1].tempMin, -1); assert.equal(v30.punkte[1].windMax, 40);
+  assert.equal(ok(rufe('wetter_verlauf', { tage: 99 })).tage, 1, 'ungültiger Zeitraum → 24 h');
+  console.log('Wetter-Verlauf OK');
 }

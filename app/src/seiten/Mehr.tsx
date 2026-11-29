@@ -33,7 +33,6 @@ export default function Mehr() {
         </div>
         <div className="karte divide-y divide-himmel-100 overflow-hidden dark:divide-slate-700">
           {extern(config.kalender.webUrl, 'kalender', 'Vereinskalender', 'kalender.digital')}
-          {extern(config.wetter.stationUrl, 'wind', 'Wetterstation', 'Wettermonster')}
           {istGesetzt(config.impressumUrl) && extern(config.impressumUrl, 'extern', 'Impressum', '')}
           {istGesetzt(config.datenschutzUrl) && extern(config.datenschutzUrl, 'extern', 'Datenschutz', '')}
         </div>

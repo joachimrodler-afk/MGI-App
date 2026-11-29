@@ -1,8 +1,8 @@
 /**
  * Wetter für den Flugplatz.
  * Aktuelle Werte und Vorhersage kommen von Open-Meteo (kostenlos, ohne API-Key, DSGVO-freundlich).
- * Die Vereins-Wetterstation bei Wettermonster bietet keine offene Schnittstelle –
- * sie wird in der App verlinkt (siehe config.wetter.stationUrl).
+ * Messwerte und Verlauf der eigenen Wetterstation kommen über das Backend (Aktionen
+ * wetterstation und wetter_verlauf); Wettermonster wird nicht mehr genutzt.
  */
 import { config } from '../config';
 
