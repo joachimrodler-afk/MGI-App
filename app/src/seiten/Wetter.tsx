@@ -41,6 +41,7 @@ const FARBE = {
   boe: { hell: '#b45309', dunkel: '#f6b73c' },
   druck: { hell: '#6d28d9', dunkel: '#c4b5fd' },
   feuchte: { hell: '#1e6fd9', dunkel: '#7ab3f0' },
+  akku: { hell: '#15803d', dunkel: '#86efac' },
 };
 
 const zahl = (v: number | null, n = 1) => (v === null ? '–' : v.toLocaleString('de-DE', { minimumFractionDigits: n, maximumFractionDigits: n }));
@@ -103,6 +104,8 @@ function WetterVerlauf() {
           )}
           <Verlauf titel="Luftdruck" einheit="hPa" tage={tage} bereich="auto" farbe={FARBE.druck} punkte={reihe(p, (x) => x.luftdruck)} />
           <Verlauf titel="Luftfeuchte" einheit="%" tage={tage} max={100} farbe={FARBE.feuchte} punkte={reihe(p, (x) => x.luftfeuchte)} />
+          <Verlauf titel={tageswerte ? 'Batterie (Tiefstwert)' : 'Batterie'} einheit="V" tage={tage} bereich="auto" nachkomma={2} farbe={FARBE.akku}
+            punkte={reihe(p, (x) => x.batterie)} />
           <p className="text-center text-xs text-slate-500">
             {tageswerte ? 'Tageswerte der MGI-Wetterstation' : tage === 7 ? 'Stundenmittel der MGI-Wetterstation' : 'Messungen der MGI-Wetterstation alle 10 Minuten'}
           </p>

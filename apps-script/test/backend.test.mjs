@@ -649,6 +649,8 @@ console.log('Rabenschreck OK');
   const v30 = ok(rufe('wetter_verlauf', { tage: 30 }));
   assert.equal(v30.punkte.length, 2);
   assert.equal(v30.punkte[1].tempMin, -1); assert.equal(v30.punkte[1].windMax, 40);
+  assert.equal(v30.punkte[1].batterie, 13.4, 'Batterie-Tiefstwert');
+  assert.equal(v1.punkte.at(-1).batterie, 13.5);
   assert.equal(ok(rufe('wetter_verlauf', { tage: 99 })).tage, 1, 'ungültiger Zeitraum → 24 h');
   console.log('Wetter-Verlauf OK');
 }

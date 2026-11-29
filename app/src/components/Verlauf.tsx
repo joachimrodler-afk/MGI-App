@@ -114,7 +114,7 @@ export function Verlauf({ titel, punkte, einheit, farbe, max, tage, bereich = 'n
           ) : 'Antippen für Werte'}
         </span>
       </figcaption>
-      <svg ref={ref} viewBox={`0 0 ${B} ${H}`} className="w-full touch-none select-none" role="img"
+      <svg ref={ref} viewBox={`0 0 ${B} ${H}`} className="w-full touch-pan-y select-none" role="img"
         aria-label={`${titel}: zuletzt ${fmtWert(gueltig[gueltig.length - 1].wert)} ${einheit}`}
         onPointerMove={bewegen} onPointerDown={bewegen} onPointerLeave={() => setHover(null)}>
         {ticksY.map((v) => (

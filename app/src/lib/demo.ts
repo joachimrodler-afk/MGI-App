@@ -595,6 +595,7 @@ function demoWetterVerlauf(t: number) {
       return {
         zeit: new Date(z).toISOString(), temperatur: r(4 + 4 * Math.sin(((h - 9) / 24) * 2 * Math.PI)), wind: r(wind),
         windMax: tage === 1 ? null : r(wind * 1.6), luftdruck: r(965 + 4 * Math.sin(i / 40)), luftfeuchte: Math.round(85 - 10 * Math.sin(((h - 9) / 24) * 2 * Math.PI)),
+        batterie: Math.round((13.3 + 0.5 * Math.max(0, Math.sin(((h - 7) / 11) * Math.PI))) * 100) / 100,
       };
     });
     return { tage, punkte };
@@ -607,7 +608,7 @@ function demoWetterVerlauf(t: number) {
     const datum = `${tag.getFullYear()}-${String(tag.getMonth() + 1).padStart(2, '0')}-${String(tag.getDate()).padStart(2, '0')}`;
     return {
       zeit: `${datum}T12:00:00`, temperatur: r(mittel), tempMin: r(mittel - 5), tempMax: r(mittel + 5),
-      wind: r(wind), windMax: r(wind * 2.4), luftdruck: r(963 + 6 * Math.sin(i / 6)), luftfeuchte: Math.round(78 - 12 * jahr),
+      wind: r(wind), windMax: r(wind * 2.4), luftdruck: r(963 + 6 * Math.sin(i / 6)), luftfeuchte: Math.round(78 - 12 * jahr), batterie: Math.round((12.9 + 0.3 * jahr) * 100) / 100,
     };
   });
   return { tage, punkte };

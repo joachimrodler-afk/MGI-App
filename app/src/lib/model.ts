@@ -335,6 +335,7 @@ export interface WetterVerlaufPunkt {
   windMax: number | null; // km/h, Spitze im Zeitraum (24 h: null)
   luftdruck: number | null;
   luftfeuchte: number | null;
+  batterie?: number | null; // V (Tageswerte: Tiefstwert des Tages)
 }
 
 export interface WetterVerlaufAntwort {

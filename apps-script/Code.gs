@@ -69,7 +69,7 @@ var BLAETTER = {
   PushAbos: ['fcmToken', 'mitgliedId', 'einstellungen', 'erstellt'],
   // Wetter-Verlauf: Rohwerte alle 10 min (ca. 1 Jahr), Tageswerte dauerhaft
   Wetterverlauf: ['zeit', 'temperatur', 'wind', 'richtung', 'luftdruck', 'luftfeuchte', 'batterie'],
-  Wettertage: ['datum', 'temp_min', 'temp_max', 'temp_mittel', 'wind_mittel', 'wind_max', 'luftdruck', 'luftfeuchte', 'messungen'],
+  Wettertage: ['datum', 'temp_min', 'temp_max', 'temp_mittel', 'wind_mittel', 'wind_max', 'luftdruck', 'luftfeuchte', 'messungen', 'batterie_min'],
 };
 
 // =====================================================================
@@ -883,6 +883,7 @@ function wetterRoh_(seitMs) {
       wind: zahlOderNull_(r.wind),
       luftdruck: zahlOderNull_(r.luftdruck),
       luftfeuchte: zahlOderNull_(r.luftfeuchte),
+      batterie: zahlOderNull_(r.batterie),
     };
   }).filter(function (p) { var t = new Date(p.zeit).getTime(); return !isNaN(t) && t >= seitMs; });
 }
@@ -923,6 +924,8 @@ function wetterGruppieren_(punkte, schluessel) {
       windMax: maxi_(feld('wind')),
       luftdruck: mittel_(feld('luftdruck')),
       luftfeuchte: mittel_(feld('luftfeuchte')),
+      batterie: mittel_(feld('batterie')),
+      batterieMin: mini_(feld('batterie')),
       messungen: g.length,
     };
   });
@@ -938,7 +941,7 @@ function wetterTageAbschliessen_() {
   var neu = 0;
   tage.forEach(function (t) {
     if (t.schluessel >= heute || (letzterTag && t.schluessel <= letzterTag)) return;
-    zeileAnhaengen_('Wettertage', ["'" + t.schluessel, t.tempMin, t.tempMax, t.temperatur, t.wind, t.windMax, t.luftdruck, t.luftfeuchte, t.messungen]);
+    zeileAnhaengen_('Wettertage', ["'" + t.schluessel, t.tempMin, t.tempMax, t.temperatur, t.wind, t.windMax, t.luftdruck, t.luftfeuchte, t.messungen, t.batterieMin]);
     neu++;
   });
   // Rohwerte nach WETTER_ROH_TAGE löschen (Blatt ist zeitlich sortiert)
@@ -965,11 +968,11 @@ function wetterVerlauf_(d) {
   var punkte;
   if (tage === 1) {
     punkte = wetterRoh_(seit).map(function (p) {
-      return { zeit: p.zeit, temperatur: p.temperatur, wind: p.wind, windMax: null, luftdruck: p.luftdruck, luftfeuchte: p.luftfeuchte };
+      return { zeit: p.zeit, temperatur: p.temperatur, wind: p.wind, windMax: null, luftdruck: p.luftdruck, luftfeuchte: p.luftfeuchte, batterie: p.batterie };
     });
   } else if (tage === 7) {
     punkte = wetterGruppieren_(wetterRoh_(seit), function (p) { return p.zeit.slice(0, 13); }).map(function (g) {
-      return { zeit: g.schluessel + ':00:00.000Z', temperatur: g.temperatur, wind: g.wind, windMax: g.windMax, luftdruck: g.luftdruck, luftfeuchte: g.luftfeuchte };
+      return { zeit: g.schluessel + ':00:00.000Z', temperatur: g.temperatur, wind: g.wind, windMax: g.windMax, luftdruck: g.luftdruck, luftfeuchte: g.luftfeuchte, batterie: g.batterie };
     });
   } else {
     var ab = Utilities.formatDate(new Date(seit), TZ, 'yyyy-MM-dd');
@@ -980,6 +983,7 @@ function wetterVerlauf_(d) {
         temperatur: zahlOderNull_(r.temp_mittel), tempMin: zahlOderNull_(r.temp_min), tempMax: zahlOderNull_(r.temp_max),
         wind: zahlOderNull_(r.wind_mittel), windMax: zahlOderNull_(r.wind_max),
         luftdruck: zahlOderNull_(r.luftdruck), luftfeuchte: zahlOderNull_(r.luftfeuchte),
+        batterie: zahlOderNull_(r.batterie_min),
       };
     }).filter(function (p) { return p.datum >= ab; });
   }
