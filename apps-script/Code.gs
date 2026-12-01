@@ -55,7 +55,8 @@ var ARBEITSLISTE_STANDARD_ID = '1JmdUEeU4ioUFeHaxiUrYIoH8fhXx-LL8zA88nC-rPaA';
 var BLAETTER = {
   // foto*: freigegebenes Profilfoto, fotoNeu*: wartet auf Freigabe; *Mini = kleines Vorschaubild (data-URL, ~8 KB)
   Mitglieder: ['id', 'vorname', 'nachname', 'rolle', 'sparte', 'salt', 'hash', 'aktiv', 'erstellt', 'letzteAnmeldung',
-    'fotoId', 'fotoMini', 'fotoDatum', 'fotoNeuId', 'fotoNeuMini', 'fotoNeuDatum', 'fotoHinweis', 'fotoEinwilligung', 'telefon'],
+    'fotoId', 'fotoMini', 'fotoDatum', 'fotoNeuId', 'fotoNeuMini', 'fotoNeuDatum', 'fotoHinweis', 'fotoEinwilligung', 'telefon',
+    'interessen', 'hilfe'],  // Stichworte, getrennt mit „; “
   Sitzungen: ['token', 'mitgliedId', 'ablauf'],
   Einstellungen: ['schluessel', 'wert'],
   Wertungsarten: ['id', 'json'],
@@ -131,6 +132,7 @@ var AKTIONEN = {
   profilfoto_loeschen: { recht: 'mitglied', fn: profilfotoLoeschen_ },
   profilfoto_gross: { recht: 'mitglied', fn: profilfotoGross_ },
   telefon_speichern: { recht: 'mitglied', fn: telefonSpeichern_ },
+  themen_speichern: { recht: 'mitglied', fn: themenSpeichern_ },
   profilfotos_offen: { recht: 'admin', fn: profilfotosOffen_ },
   profilfoto_entscheiden: { recht: 'admin', fn: profilfotoEntscheiden_ },
   // Infos
@@ -1440,7 +1442,36 @@ function profilfotoIch_(d, s) {
     mini: zelle_(m.fotoMini), datum: zelle_(m.fotoDatum),
     neuMini: zelle_(m.fotoNeuMini), neuDatum: zelle_(m.fotoNeuDatum),
     hinweis: zelle_(m.fotoHinweis), einwilligung: zelle_(m.fotoEinwilligung), telefon: zelle_(m.telefon),
+    interessen: stichworte_(m.interessen), hilfe: stichworte_(m.hilfe),
   };
+}
+
+/** Stichworte aus der Tabelle („a; b; c“) */
+function stichworte_(wert) {
+  return String(zelle_(wert) || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean);
+}
+
+/** Stichworte säubern: max. 12 je Liste, je max. 30 Zeichen, ohne doppelte (Groß-/Kleinschreibung egal) */
+function stichworteSaeubern_(liste) {
+  var raus = [], gesehen = {};
+  (Array.isArray(liste) ? liste : []).forEach(function (x) {
+    var t = String(x || '').replace(/[;\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+    var k = t.toLowerCase();
+    if (t && !gesehen[k] && raus.length < 12) { gesehen[k] = true; raus.push(t); }
+  });
+  return raus;
+}
+
+/** Interessengebiete und „Wo kann ich helfen?“ (sichtbar für alle angemeldeten Mitglieder) */
+function themenSpeichern_(d, s) {
+  var interessen = stichworteSaeubern_(d.interessen), hilfe = stichworteSaeubern_(d.hilfe);
+  mitSperre_(function () {
+    aktualisiereZeile_('Mitglieder', 'id', s.mitgliedId, function (r) {
+      r.interessen = txt_(interessen.join('; ')); r.hilfe = txt_(hilfe.join('; '));
+      return r;
+    });
+  });
+  return profilfotoIch_(d, s);
 }
 
 /** Freiwillige Telefonnummer (sichtbar für alle angemeldeten Mitglieder); leer = entfernen */
@@ -1516,7 +1547,7 @@ function mitgliederUebersicht_() {
   zeilen_('Sitzungen').forEach(function (r) { sitzung[r.mitgliedId] = true; });
   return zeilen_('Mitglieder')
     .filter(function (m) { return String(m.aktiv) === 'true' && (!!zelle_(m.letzteAnmeldung) || sitzung[m.id]); })
-    .map(function (m) { return { id: m.id, vorname: m.vorname, nachname: m.nachname, mini: zelle_(m.fotoMini), fotoDatum: zelle_(m.fotoDatum), telefon: zelle_(m.telefon) }; })
+    .map(function (m) { return { id: m.id, vorname: m.vorname, nachname: m.nachname, mini: zelle_(m.fotoMini), fotoDatum: zelle_(m.fotoDatum), telefon: zelle_(m.telefon), interessen: stichworte_(m.interessen), hilfe: stichworte_(m.hilfe) }; })
     .sort(function (a, b) { return (a.nachname + ' ' + a.vorname).localeCompare(b.nachname + ' ' + b.vorname, 'de'); });
 }
 

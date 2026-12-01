@@ -4,6 +4,7 @@
  *
  * Demo-Zugänge:   „Demo Admin“ / PIN 123456      „Max Muster“ / PIN 111111
  */
+import { saeubern } from './themen';
 import { ApiFehler } from './api';
 
 interface DemoAWoche { kw: string; von: string; bis: string; einsaetze: { zeile: number; einsatz: string; plaetze: string[] }[] }
@@ -20,6 +21,7 @@ interface DemoDaten {
   brett: BrettBeitrag[];
   nachweise: Record<string, Nachweise>;
   telefon?: Record<string, string>;
+  themen?: Record<string, { interessen: string[]; hilfe: string[] }>;
   profilfotos?: Record<string, { mini: string; gross: string; datum: string; neuMini: string; neuGross: string; neuDatum: string; hinweis: string; einwilligung: string }>;
   arten: Wertungsart[];
   wettbewerbe: Wettbewerb[];
@@ -217,7 +219,7 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
   const ichMitglied = () => db.mitglieder.find((m) => m.id === mitglied().mitgliedId)!;
   const profilIch = (id: string) => {
     const p = db.profilfotos?.[id];
-    return { mini: p?.mini ?? '', datum: p?.datum ?? '', neuMini: p?.neuMini ?? '', neuDatum: p?.neuDatum ?? '', hinweis: p?.hinweis ?? '', einwilligung: p?.einwilligung ?? '', telefon: db.telefon?.[id] ?? '' };
+    return { mini: p?.mini ?? '', datum: p?.datum ?? '', neuMini: p?.neuMini ?? '', neuDatum: p?.neuDatum ?? '', hinweis: p?.hinweis ?? '', einwilligung: p?.einwilligung ?? '', telefon: db.telefon?.[id] ?? '', interessen: db.themen?.[id]?.interessen ?? [], hilfe: db.themen?.[id]?.hilfe ?? [] };
   };
   const flugleiterAn = (b: Record<string, unknown>) => {
     const m = ichMitglied();
@@ -470,10 +472,20 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
     case 'mitglieder_uebersicht': {
       mitglied();
       const pf = db.profilfotos ?? {};
-      return fertig(db.mitglieder.filter((m) => m.aktiv).map((m) => ({ id: m.id, vorname: m.vorname, nachname: m.nachname, mini: pf[m.id]?.mini ?? '', fotoDatum: pf[m.id]?.datum ?? '', telefon: db.telefon?.[m.id] ?? '' }))
+      return fertig(db.mitglieder.filter((m) => m.aktiv).map((m) => ({ id: m.id, vorname: m.vorname, nachname: m.nachname, mini: pf[m.id]?.mini ?? '', fotoDatum: pf[m.id]?.datum ?? '', telefon: db.telefon?.[m.id] ?? '', interessen: db.themen?.[m.id]?.interessen ?? [], hilfe: db.themen?.[m.id]?.hilfe ?? [] }))
         .sort((a, b) => (a.nachname + ' ' + a.vorname).localeCompare(b.nachname + ' ' + b.vorname, 'de')));
     }
     case 'profilfoto_ich': return fertig(profilIch(mitglied().mitgliedId));
+    case 'themen_speichern': {
+      const id = mitglied().mitgliedId;
+      const s0 = (l: unknown) => {
+        const r: string[] = [];
+        for (const x of Array.isArray(l) ? l : []) { const t = saeubern(String(x)); if (t && !r.some((y) => y.toLowerCase() === t.toLowerCase()) && r.length < 12) r.push(t); }
+        return r;
+      };
+      (db.themen ??= {})[id] = { interessen: s0(d.interessen), hilfe: s0(d.hilfe) };
+      return fertig(profilIch(id));
+    }
     case 'telefon_speichern': {
       const id = mitglied().mitgliedId;
       const t = String(d.telefon || '').trim().replace(/\s+/g, ' ');

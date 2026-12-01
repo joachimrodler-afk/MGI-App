@@ -368,6 +368,10 @@ export interface MitgliedKurz {
   fotoDatum: string;
   /** freiwillige Telefonnummer ('' = keine) */
   telefon?: string;
+  /** Interessengebiete (Erfahrungsaustausch) */
+  interessen?: string[];
+  /** „Wo kann ich helfen?“ */
+  hilfe?: string[];
 }
 
 /** Eigenes Profilfoto (Status) */
@@ -383,6 +387,8 @@ export interface MeinProfilfoto {
   einwilligung: string;
   /** freiwillige Telefonnummer */
   telefon?: string;
+  interessen?: string[];
+  hilfe?: string[];
 }
 
 /** Wartendes Profilfoto (Admin) */

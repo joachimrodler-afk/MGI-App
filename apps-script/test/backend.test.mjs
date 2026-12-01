@@ -738,5 +738,12 @@ console.log('Rabenschreck OK');
   assert.equal(ok(rufe('mitglieder_uebersicht', {}, admin.token)).find((m) => m.id === klaus.mitgliedId).telefon, '0170 1234567');
   ich = ok(rufe('telefon_speichern', { telefon: '' }, klaus.token));
   assert.equal(ich.telefon, '');
+  // Interessen & Hilfe
+  ich = ok(rufe('themen_speichern', { interessen: [' Segelflug ', 'segelflug', 'F3A;Kunstflug', 'x'.repeat(50)], hilfe: ['Akkus & Laden'] }, klaus.token));
+  assert.deepEqual(ich.interessen, ['Segelflug', 'F3A Kunstflug', 'x'.repeat(30)]);
+  assert.deepEqual(ich.hilfe, ['Akkus & Laden']);
+  ok(rufe('themen_speichern', { interessen: Array.from({ length: 20 }, (_, i) => 'T' + i), hilfe: [] }, klaus.token));
+  const k = ok(rufe('mitglieder_uebersicht', {}, admin.token)).find((m) => m.id === klaus.mitgliedId);
+  assert.equal(k.interessen.length, 12); assert.deepEqual(k.hilfe, []);
   console.log('Profilfotos OK');
 }

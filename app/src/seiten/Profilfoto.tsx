@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { NurMitglied } from '../components/Anmelden';
 import { Icon } from '../components/Icon';
@@ -10,6 +10,9 @@ import { datumKurz } from '../lib/helfer';
 import type { MeinProfilfoto } from '../lib/model';
 import { alsJpeg, begrenzen, einlesen, GROSS, MINI, startAusschnitt, zuschneiden, type Ausschnitt } from '../lib/profilbild';
 import { useSitzung } from '../lib/sitzung';
+import { StichwortEingabe } from '../components/StichwortEingabe';
+import { vorschlaege } from '../lib/themen';
+import type { MitgliedKurz } from '../lib/model';
 
 /** Freiwillige Telefonnummer – sichtbar für alle angemeldeten Mitglieder */
 function TelefonKarte({ wert, gespeichert }: { wert: string; gespeichert: (p: MeinProfilfoto) => void }) {
@@ -35,6 +38,35 @@ function TelefonKarte({ wert, gespeichert }: { wert: string; gespeichert: (p: Me
       </div>
       {meldung && <Hinweis art={meldung.ok ? 'ok' : 'fehler'}>{meldung.text}</Hinweis>}
     </form>
+  );
+}
+
+/** Interessengebiete und „Wo kann ich helfen?“ – sichtbar für alle angemeldeten Mitglieder */
+function ThemenKarte({ ich, gespeichert }: { ich: MeinProfilfoto; gespeichert: (p: MeinProfilfoto) => void }) {
+  const [interessen, setInteressen] = useState(ich.interessen ?? []);
+  const [hilfe, setHilfe] = useState(ich.hilfe ?? []);
+  const [sendet, setSendet] = useState(false);
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  const [andere, setAndere] = useState<string[][]>([]);
+  useEffect(() => { api<MitgliedKurz[]>('mitglieder_uebersicht').then((l) => setAndere(l.flatMap((m) => [m.interessen ?? [], m.hilfe ?? []]))).catch(() => {}); }, []);
+  const vor = useMemo(() => vorschlaege(andere), [andere]);
+  const geaendert = JSON.stringify([interessen, hilfe]) !== JSON.stringify([ich.interessen ?? [], ich.hilfe ?? []]);
+  async function speichern() {
+    setSendet(true); setMeldung(null);
+    try { gespeichert(await api<MeinProfilfoto>('themen_speichern', { interessen, hilfe })); setMeldung({ ok: true, text: 'Gespeichert.' }); }
+    catch (x) { setMeldung({ ok: false, text: (x as Error).message }); } finally { setSendet(false); }
+  }
+  return (
+    <div className="karte space-y-4 p-4">
+      <div>
+        <h2 className="font-bold">Interessen & Wissen</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Stichworte eintippen (Enter oder Komma) oder Vorschlag antippen. Alle angemeldeten Mitglieder sehen sie in der Mitgliederliste.</p>
+      </div>
+      <StichwortEingabe label="Meine Interessengebiete – zum Erfahrungsaustausch" werte={interessen} setze={setInteressen} vorschlaege={vor} platzhalter="z. B. Segelflug" />
+      <StichwortEingabe label="Wo kann ich helfen? – dazu darf man mich fragen" werte={hilfe} setze={setHilfe} vorschlaege={vor} platzhalter="z. B. Akkus & Laden" farbe="gruen" />
+      {meldung && <Hinweis art={meldung.ok ? 'ok' : 'fehler'}>{meldung.text}</Hinweis>}
+      <Knopf className="w-full" onClick={speichern} laedt={sendet} disabled={!geaendert}>Speichern</Knopf>
+    </div>
   );
 }
 
@@ -254,6 +286,7 @@ function Inhalt() {
       {(ich.mini || ich.neuMini) && <Knopf art="gefahr" className="w-full" onClick={loeschen} laedt={sendet}>Foto löschen</Knopf>}
 
       <TelefonKarte wert={ich.telefon ?? ''} gespeichert={setIch} />
+      <ThemenKarte ich={ich} gespeichert={setIch} />
       <Link to="/mitglieder" className="block text-center text-sm font-semibold text-himmel-700 underline dark:text-himmel-200">Zur Mitgliederliste</Link>
 
       {gross && (
