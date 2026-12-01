@@ -209,7 +209,7 @@ Alles weitere findest du unten unter **Mehr**:
 | 📅 **Termine** | Alle Vereinstermine. |
 | 🏆 **Wertung** | Ranglisten der Wettbewerbe – aktualisieren sich live. |
 | 📌 **Schwarzes Brett** | Biete · Suche · Info. Eigene Beiträge kannst du bearbeiten und löschen. |
-| 🪪 **Meine Nachweise** | Ablaufdaten von Kenntnisnachweis, e-ID und Versicherung eintragen – die App erinnert dich 30 und 7 Tage vor Ablauf. |
+| 🪪 **Meine Nachweise** | Ablaufdatum des Kompetenznachweises A1/A3 (LBA) und ggf. des Kenntnisnachweises des Verbands eintragen – die App erinnert dich 30 und 7 Tage vor Ablauf. e-ID-Nummer und Versicherung kannst du dir als Notiz auf dem Handy speichern. |
 
 <p align="center"><img src="bilder/10-mehr.jpg" width="240" alt="Mehr"></p>
 

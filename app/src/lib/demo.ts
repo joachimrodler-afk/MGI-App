@@ -464,7 +464,7 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
     case 'nachweise': return fertig(db.nachweise[mitglied().mitgliedId] ?? {});
     case 'nachweise_speichern': {
       const m = mitglied();
-      db.nachweise[m.mitgliedId] = { kenntnisnachweis: d.kenntnisnachweis as string, eid: d.eid as string, versicherung: d.versicherung as string };
+      db.nachweise[m.mitgliedId] = { kenntnisnachweis: d.kenntnisnachweis as string, verband: d.verband as string };
       return fertig(db.nachweise[m.mitgliedId]);
     }
     case 'push_abo': mitglied(); return fertig(true);

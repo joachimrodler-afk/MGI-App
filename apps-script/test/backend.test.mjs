@@ -654,3 +654,19 @@ console.log('Rabenschreck OK');
   assert.equal(ok(rufe('wetter_verlauf', { tage: 99 })).tage, 1, 'ungültiger Zeitraum → 24 h');
   console.log('Wetter-Verlauf OK');
 }
+
+// ---------------------------------------------------------------- Nachweise
+{
+  // altes Blatt mit e-ID- und Versicherungsdatum: werden beim Speichern geleert
+  ok(rufe('nachweise', {}, klaus.token));
+  const sh = ctx.blatt_('Nachweise');
+  sh.appendRow([klaus.mitgliedId, 'Klaus Butz', '2027-01-01', '2026-12-31', '2026-12-31', '']);
+  let n = ok(rufe('nachweise', {}, klaus.token));
+  assert.equal(n.kenntnisnachweis, '2027-01-01');
+  assert.equal(n.eid, undefined, 'e-ID hat kein Ablaufdatum mehr');
+  n = ok(rufe('nachweise_speichern', { kenntnisnachweis: '2030-05-01', verband: '2026-12-10', eid: '2026-12-31', versicherung: '2026-12-31' }, klaus.token));
+  assert.deepEqual(n, { kenntnisnachweis: '2030-05-01', verband: '2026-12-10' });
+  const z = ctx.zeilen_('Nachweise').find((r) => r.mitgliedId === klaus.mitgliedId);
+  assert.equal(z.eid, ''); assert.equal(z.versicherung, '');
+  console.log('Nachweise OK');
+}

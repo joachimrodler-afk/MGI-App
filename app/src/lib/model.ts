@@ -91,9 +91,10 @@ export interface BrettBeitrag {
 }
 
 export interface Nachweise {
-  kenntnisnachweis?: string; // ISO-Datum des Ablaufs
-  eid?: string;
-  versicherung?: string;
+  /** EU-Kompetenznachweis A1/A3 (LBA) – ISO-Datum des Ablaufs */
+  kenntnisnachweis?: string;
+  /** Kenntnisnachweis des Verbands (z. B. DMFV) – ISO-Datum des Ablaufs */
+  verband?: string;
 }
 
 export interface PushEinstellungen {

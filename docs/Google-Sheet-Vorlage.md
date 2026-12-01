@@ -17,7 +17,7 @@
 | **Anfragen** | `id`, `vorname`, `nachname`, `nachricht`, `erstellt`, `status`, `bearbeitet` | Zugangsanfragen (offen/freigegeben/abgelehnt) |
 | **CheckIns** | – | Nicht mehr benutzt (ersetzt durch das Flugbuch), kann gelöscht werden |
 | **Brett** | `id`, `ablauf`, `json` | Beiträge vom Schwarzen Brett |
-| **Nachweise** | `mitgliedId`, `name`, `kenntnisnachweis`, `eid`, `versicherung`, `gemeldet` | Nur die Ablaufdaten, keine Nummern |
+| **Nachweise** | `mitgliedId`, `name`, `kenntnisnachweis`, `eid`, `versicherung`, `gemeldet`, `verband` | Nur Ablaufdaten: `kenntnisnachweis` = EU-Kompetenznachweis A1/A3, `verband` = Kenntnisnachweis des Verbands. `eid` und `versicherung` werden nicht mehr benutzt (kein Ablaufdatum) und beim Speichern geleert |
 | **PushAbos** | `fcmToken`, `mitgliedId`, `einstellungen` (JSON), `erstellt` | Geräte mit eingeschaltetem Push |
 
 **Zugriff:** Die Tabelle sollte nur dem Vereinskonto gehören und **nicht** geteilt werden. Wer sie öffnen kann, sieht z. B. die Nachweis-Ablaufdaten und die Push-Abos.

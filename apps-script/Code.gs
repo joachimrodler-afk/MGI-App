@@ -65,7 +65,9 @@ var BLAETTER = {
     'beginn', 'ende', 'mitgliedId', 'beginn_ts', 'ende_ts', 'auto_beendet'],
   Brett: ['id', 'ablauf', 'json'],
   Technik: ['id', 'reihenfolge', 'json'],
-  Nachweise: ['mitgliedId', 'name', 'kenntnisnachweis', 'eid', 'versicherung', 'gemeldet'],
+  // kenntnisnachweis = EU-Kompetenznachweis A1/A3 (LBA), verband = Kenntnisnachweis des Verbands.
+  // eid/versicherung: nicht mehr benutzt (haben kein Ablaufdatum), werden beim Speichern geleert.
+  Nachweise: ['mitgliedId', 'name', 'kenntnisnachweis', 'eid', 'versicherung', 'gemeldet', 'verband'],
   PushAbos: ['fcmToken', 'mitgliedId', 'einstellungen', 'erstellt'],
   // Wetter-Verlauf: Rohwerte alle 10 min (ca. 1 Jahr), Tageswerte dauerhaft
   Wetterverlauf: ['zeit', 'temperatur', 'wind', 'richtung', 'luftdruck', 'luftfeuchte', 'batterie'],
@@ -2030,12 +2032,12 @@ function rabenschreck_(pfad) {
 }
 
 // =====================================================================
-// Nachweise (Kenntnisnachweis, e-ID, Versicherung)
+// Nachweise (EU-Kompetenznachweis A1/A3, Kenntnisnachweis des Verbands)
 // =====================================================================
 
 function nachweiseLesen_(d, s) {
   var r = zeilen_('Nachweise').filter(function (x) { return x.mitgliedId === s.mitgliedId; })[0];
-  return r ? { kenntnisnachweis: datumStr_(r.kenntnisnachweis), eid: datumStr_(r.eid), versicherung: datumStr_(r.versicherung) } : {};
+  return r ? { kenntnisnachweis: datumStr_(r.kenntnisnachweis), verband: datumStr_(r.verband) } : {};
 }
 
 function datumStr_(v) {
@@ -2048,17 +2050,17 @@ function nachweiseSpeichern_(d, s) {
   var ok = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x || '') ? "'" + x : ''; }; // ' = als Text speichern
   mitSperre_(function () {
     var gef = aktualisiereZeile_('Nachweise', 'mitgliedId', s.mitgliedId, function (r) {
-      r.name = s.name; r.kenntnisnachweis = ok(d.kenntnisnachweis); r.eid = ok(d.eid); r.versicherung = ok(d.versicherung); r.gemeldet = '';
+      r.name = s.name; r.kenntnisnachweis = ok(d.kenntnisnachweis); r.verband = ok(d.verband); r.eid = ''; r.versicherung = ''; r.gemeldet = '';
       return r;
     });
-    if (!gef) zeileAnhaengen_('Nachweise', [s.mitgliedId, s.name, ok(d.kenntnisnachweis), ok(d.eid), ok(d.versicherung), '']);
+    if (!gef) zeileAnhaengen_('Nachweise', [s.mitgliedId, s.name, ok(d.kenntnisnachweis), '', '', '', ok(d.verband)]);
   });
   return nachweiseLesen_(d, s);
 }
 
 function nachweisErinnerungen_() {
   var heute = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
-  var namen = { kenntnisnachweis: 'Kenntnisnachweis', eid: 'e-ID-Registrierung', versicherung: 'Versicherung' };
+  var namen = { kenntnisnachweis: 'Kompetenznachweis A1/A3', verband: 'Kenntnisnachweis des Verbands' };
   zeilen_('Nachweise').forEach(function (r) {
     var gemeldet = String(r.gemeldet || '').split(',');
     var neu = gemeldet.slice();
