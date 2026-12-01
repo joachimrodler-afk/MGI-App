@@ -16,3 +16,16 @@ describe('Themen', () => {
     expect(t).toEqual([{ thema: 'Akkus', interesse: [], hilfe: ['a'] }, { thema: 'Segelflug', interesse: ['a', 'b'], hilfe: [] }]);
   });
 });
+
+import { personenSuchen } from './themen';
+describe('Personensuche', () => {
+  const m = [{ id: 'a', hilfe: ['Verbrenner'], interessen: [] }, { id: 'b', hilfe: [], interessen: ['Verbrennermotoren', 'Akku'] }, { id: 'c', hilfe: ['3D-Druck'], interessen: [] }];
+  it('findet Helfer zuerst, auch mit Endungen', () => {
+    expect(personenSuchen('Wer kennt sich mit Verbrennern aus?', m).map((p) => p.id)).toEqual(['a', 'b']);
+    expect(personenSuchen('Wer hilft mir bei Akkus?', m).map((p) => p.id)).toEqual(['b']);
+    expect(personenSuchen('Wer kann beim 3D-Druck helfen?', m).map((p) => p.id)).toEqual(['c']);
+  });
+  it('ignoriert Regelfragen', () => {
+    expect(personenSuchen('Wann darf ich mit Verbrennern fliegen?', m)).toEqual([]);
+  });
+});

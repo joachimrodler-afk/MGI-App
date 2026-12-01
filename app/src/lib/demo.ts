@@ -4,7 +4,7 @@
  *
  * Demo-Zugänge:   „Demo Admin“ / PIN 123456      „Max Muster“ / PIN 111111
  */
-import { saeubern } from './themen';
+import { personenSuchen, saeubern } from './themen';
 import { ApiFehler } from './api';
 
 interface DemoAWoche { kw: string; von: string; bis: string; einsaetze: { zeile: number; einsatz: string; plaetze: string[] }[] }
@@ -375,6 +375,13 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
     case 'regeln_frage': {
       mitglied();
       const f = String(d.frage ?? '').toLowerCase();
+      const pf = db.profilfotos ?? {};
+      const treffer = personenSuchen(String(d.frage ?? ''), db.mitglieder.filter((m) => m.aktiv).map((m) => ({
+        id: m.id, vorname: m.vorname, nachname: m.nachname, mini: pf[m.id]?.mini ?? '', interessen: db.themen?.[m.id]?.interessen ?? [], hilfe: db.themen?.[m.id]?.hilfe ?? [] })));
+      if (treffer.length) {
+        const zeilen = treffer.map((p) => `- **${p.vorname} ${p.nachname}** – ${[p.hilfe.length ? 'hilft bei ' + p.hilfe.join(', ') : '', p.interessen.length ? 'Interesse an ' + p.interessen.join(', ') : ''].filter(Boolean).join('; ')}`);
+        return fertig({ antwort: ['Dazu haben sich in der Mitgliederliste diese Mitglieder eingetragen:', ...zeilen, '', 'Namen antippen, um Profil und Kontakt zu sehen.'].join('\n'), dokumente: ['Mitgliederliste'], uebrig: 29, personen: treffer });
+      }
       const antwort = /verbrenn|kolben/.test(f)
         ? 'Verbrennungsmotoren dürfen nur zu den in der Flugbetriebsordnung festgelegten Zeiten betrieben werden; zusätzlich gilt der Lärmpass. **(Demo-Antwort)** (Flugbetriebsordnung 4)'
         : 'Das ist eine **Demo-Antwort**. In der echten App beantwortet die KI deine Frage anhand der Satzung und der Flugbetriebsordnung und nennt die Fundstelle.';

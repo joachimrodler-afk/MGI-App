@@ -2103,6 +2103,60 @@ function regelnSystem_(titel, lage) {
   ].concat((lage || []).map(function (x) { return '- ' + x; })).join('\n');
 }
 
+// ---------------------------------------------------------------- Personensuche im Assistenten
+// „Wer kennt sich mit Verbrennern aus?“ → Abgleich mit den Profil-Stichworten (Interessen / Wo kann ich helfen?).
+// Läuft komplett im Backend; Namen gehen NICHT an den KI-Dienst.
+var PERSONEN_FRAGE = /\b(wer|wem|jemand|jemanden|ansprechpartner\w*|experte\w*|kennt|auskennt|auskennen|helfen|hilft|hilfe|fragen|erfahrung\w*|tipps?)\b/i;
+var STOPPWORTE = ('wer wem wen jemand jemanden kennt kennen auskennt auskennen sich mit aus bei beim kann könnte koennte hilft helfen hilfe mir mich uns der die das den dem des ein eine einen einem einer und oder zu zum zur im in am an auf für fuer von vom über ueber ist sind hat haben gibt es noch frage fragen erfahrung erfahrungen tipps tipp ansprechpartner experte experten '
+  + 'thema themen gut gute guten viel viele bitte mal was wie wo welche welcher welches mein meine meinem meinen').split(' ');
+
+function suchWorte_(text) {
+  return String(text || '').toLowerCase().split(/[^0-9a-zäöüß]+/).filter(function (w) { return w && STOPPWORTE.indexOf(w) < 0; });
+}
+
+/** passt ein Frage-Wort zu einem Stichwort-Wort? gleich, oder gemeinsamer Wortanfang
+ *  („verbrennern“ ↔ „verbrenner“ ↔ „verbrennermotoren“, „akkus“ ↔ „akku“) */
+function wortPasst_(w, t) {
+  if (w === t) return true;
+  var kurz = Math.min(w.length, t.length);
+  if (kurz < 4) return false;
+  var n = 0;
+  while (n < kurz && w.charAt(n) === t.charAt(n)) n++;
+  return n >= Math.max(4, kurz - 2);
+}
+
+function personenSuchen_(frage) {
+  if (!PERSONEN_FRAGE.test(frage)) return [];
+  var worte = suchWorte_(frage);
+  if (!worte.length) return [];
+  var passt = function (stichwort) {
+    var tw = suchWorte_(stichwort);
+    return tw.length > 0 && worte.some(function (w) { return tw.some(function (t) { return wortPasst_(w, t); }); });
+  };
+  return mitgliederUebersicht_().map(function (m) {
+    var h = (m.hilfe || []).filter(passt), i = (m.interessen || []).filter(passt);
+    return { id: m.id, vorname: m.vorname, nachname: m.nachname, mini: m.mini, hilfe: h, interessen: i };
+  }).filter(function (p) { return p.hilfe.length || p.interessen.length; })
+    .sort(function (a, b) { return (b.hilfe.length - a.hilfe.length) || (b.interessen.length - a.interessen.length); })
+    .slice(0, 8);
+}
+
+function personenAntwort_(personen) {
+  var themen = [];
+  personen.forEach(function (p) { p.hilfe.concat(p.interessen).forEach(function (t) { if (themen.indexOf(t) < 0) themen.push(t); }); });
+  var helfer = personen.filter(function (p) { return p.hilfe.length; });
+  var z = ['Dazu haben sich in der Mitgliederliste ' + (personen.length === 1 ? 'dieses Mitglied' : 'diese Mitglieder') + ' eingetragen (' + themen.map(function (t) { return '„' + t + '“'; }).join(', ') + '):'];
+  personen.forEach(function (p) {
+    var was = [];
+    if (p.hilfe.length) was.push('hilft bei ' + p.hilfe.join(', '));
+    if (p.interessen.length) was.push('Interesse an ' + p.interessen.join(', '));
+    z.push('- **' + p.vorname + ' ' + p.nachname + '** – ' + was.join('; '));
+  });
+  z.push('');
+  z.push(helfer.length ? 'Namen antippen, um Profil und Kontakt zu sehen.' : 'Niemand hat das unter „Wo kann ich helfen?“ eingetragen – die Genannten interessieren sich aber dafür. Namen antippen, um Profil und Kontakt zu sehen.');
+  return z.join('\n');
+}
+
 /** daten: { frage, verlauf?: [{ rolle: 'ich'|'ki', text }] } */
 function regelnFrage_(d, s) {
   var key = prop_('GEMINI_API_KEY');
@@ -2110,6 +2164,13 @@ function regelnFrage_(d, s) {
   var frage = String(d.frage || '').trim();
   if (!frage) throw fehler_('Bitte eine Frage eingeben', 400);
   if (frage.length > 600) throw fehler_('Die Frage ist zu lang (max. 600 Zeichen)', 400);
+
+  // Fragen nach Personen mit passenden Profil-Stichworten beantwortet die App selbst (ohne KI, zählt nicht zum Tageslimit)
+  var personen = personenSuchen_(frage);
+  if (personen.length) {
+    var heute = Number(CacheService.getScriptCache().get('ki_' + s.mitgliedId + '_' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd')) || 0);
+    return { antwort: personenAntwort_(personen), dokumente: ['Mitgliederliste'], uebrig: REGELN_TAGESLIMIT - heute, personen: personen };
+  }
 
   // Tageslimit je Mitglied
   var cache = CacheService.getScriptCache();

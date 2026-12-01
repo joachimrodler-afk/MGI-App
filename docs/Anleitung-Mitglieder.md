@@ -210,7 +210,7 @@ Alles weitere findest du unten unter **Mehr**:
 | 🏆 **Wertung** | Ranglisten der Wettbewerbe – aktualisieren sich live. |
 | 📌 **Schwarzes Brett** | Biete · Suche · Info. Eigene Beiträge kannst du bearbeiten und löschen. |
 | 👥 **Mitglieder** | Wer ist im Verein dabei – mit Namen, Foto und (falls eingetragen) Telefonnummer. Nur für angemeldete Mitglieder sichtbar. Antippen zeigt das Foto groß und die Knöpfe Anrufen, WhatsApp und SMS. |
-| 📷 **Mein Profil** | Freiwillig deine Telefonnummer und Stichworte eintragen: **Interessengebiete** (Erfahrungsaustausch) und **Wo kann ich helfen?** (dazu darf man dich fragen). Alle angemeldeten Mitglieder sehen das. In der Mitgliederliste zeigt *Wer hilft bei …?* alle Themen mit den passenden Leuten. |
+| 📷 **Mein Profil** | Freiwillig deine Telefonnummer und Stichworte eintragen: **Interessengebiete** (Erfahrungsaustausch) und **Wo kann ich helfen?** (dazu darf man dich fragen). Alle angemeldeten Mitglieder sehen das. In der Mitgliederliste zeigt *Wer hilft bei …?* alle Themen mit den passenden Leuten. Du kannst auch den Regel-Assistenten fragen, z. B. „Wer kennt sich mit Verbrennern aus?“ – er nennt die passenden Mitglieder mit Link zum Profil. |
 | 📷 **Mein Profil – Foto** | Ein echtes Foto von dir aufnehmen (oder aus der Galerie wählen), Ausschnitt mit zwei Fingern zoomen und verschieben, speichern. Die App prüft das Gesicht direkt auf dem Handy, danach gibt der Vorstand das Foto frei. Löschen geht jederzeit. |
 | 🪪 **Meine Nachweise** | Ablaufdatum des Kompetenznachweises A1/A3 (LBA) und ggf. des Kenntnisnachweises des Verbands eintragen – die App erinnert dich 30 und 7 Tage vor Ablauf. e-ID-Nummer und Versicherung kannst du dir als Notiz auf dem Handy speichern. |
 

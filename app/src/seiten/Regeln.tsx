@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Profilbild } from '../components/Profilbild';
 import { NurMitglied } from '../components/Anmelden';
 import { Icon } from '../components/Icon';
 import { Fehler, Hinweis, Knopf, Seite } from '../components/ui';
@@ -7,8 +9,9 @@ import { klassen, markdown } from '../lib/helfer';
 
 /** Regel-Assistent: KI beantwortet Fragen zu Satzung und Flugbetriebsordnung (Backend: Google Gemini) */
 
-interface Nachricht { rolle: 'ich' | 'ki'; text: string }
-interface Antwort { antwort: string; dokumente: string[]; uebrig: number }
+interface Person { id: string; vorname: string; nachname: string; mini: string; hilfe: string[]; interessen: string[] }
+interface Nachricht { rolle: 'ich' | 'ki'; text: string; personen?: Person[] }
+interface Antwort { antwort: string; dokumente: string[]; uebrig: number; personen?: Person[] }
 
 const KEY = 'mgi.regeln-verlauf';
 const BEISPIELE = [
@@ -16,6 +19,7 @@ const BEISPIELE = [
   'Wie hoch darf ich fliegen?',
   'Wann muss ein Flugleiter anwesend sein?',
   'Wie kann ich aus dem Verein austreten?',
+  'Wer kennt sich mit Verbrennern aus?',
 ];
 
 function Inhalt() {
@@ -42,8 +46,8 @@ function Inhalt() {
     setVerlauf([...vorher, { rolle: 'ich', text: f }]);
     setLaedt(true);
     try {
-      const r = await api<Antwort>('regeln_frage', { frage: f, verlauf: vorher.slice(-6) });
-      setVerlauf((v) => [...v, { rolle: 'ki', text: r.antwort }]);
+      const r = await api<Antwort>('regeln_frage', { frage: f, verlauf: vorher.slice(-6).map(({ rolle, text }) => ({ rolle, text })) });
+      setVerlauf((v) => [...v, { rolle: 'ki', text: r.antwort, personen: r.personen }]);
       setInfo({ dokumente: r.dokumente, uebrig: r.uebrig });
     } catch (e) {
       setFehler((e as Error).message);
@@ -57,7 +61,7 @@ function Inhalt() {
   return (
     <div className="space-y-4">
       <Hinweis>
-        Stell eine Frage zur <b>Vereinssatzung</b> oder zur <b>Flugbetriebsordnung</b>. Die Antwort kommt von einer KI (Google Gemini) und nur aus diesen beiden Dokumenten –
+        Stell eine Frage zur <b>Vereinssatzung</b> oder zur <b>Flugbetriebsordnung</b> – oder frag, <b>wer sich mit einem Thema auskennt</b> (das sucht die App selbst in den Profilen, ohne KI). Die Antwort kommt von einer KI (Google Gemini) und nur aus diesen beiden Dokumenten –
         <b> ohne Gewähr</b>. Damit sie konkret antworten kann, kennt sie die aktuelle Lage am Platz (Uhrzeit, Sonnenuntergang, Wind, Anwesende) und ob du im Flugbuch angemeldet bist – aber nicht deinen Namen. Maßgeblich ist immer der Originaltext; im Zweifel entscheidet der Vorstand.
       </Hinweis>
 
@@ -83,6 +87,18 @@ function Inhalt() {
             ) : (
               <div className="karte max-w-[90%] rounded-bl-sm px-4 py-3">
                 <div className="md text-[15px] leading-relaxed" dangerouslySetInnerHTML={{ __html: markdown(m.text) }} />
+                {m.personen && m.personen.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {m.personen.map((p) => (
+                      <Link key={p.id} to={`/mitglieder?id=${encodeURIComponent(p.id)}`}
+                        className={klassen('inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold',
+                          p.hilfe.length ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/50 dark:text-emerald-100' : 'bg-himmel-100 text-himmel-900 dark:bg-slate-700 dark:text-himmel-100')}>
+                        <Profilbild src={p.mini} vorname={p.vorname} nachname={p.nachname} groesse={28} />
+                        {p.vorname} {p.nachname}
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>

@@ -37,3 +37,25 @@ export function themenUebersicht(mitglieder: { id: string; interessen?: string[]
   }
   return [...m.values()].sort((a, b) => a.thema.localeCompare(b.thema, 'de'));
 }
+
+// Personensuche (nur Demo-Modus; im echten Betrieb macht das das Backend mit derselben Logik)
+const PERSONEN_FRAGE = /(^|[^a-zäöüß])(wer|wem|jemand|jemanden|ansprechpartner\w*|experte\w*|kennt|auskennt|auskennen|helfen|hilft|hilfe|fragen|erfahrung\w*|tipps?)([^a-zäöüß]|$)/i;
+const STOPP = new Set(('wer wem wen jemand jemanden kennt kennen auskennt auskennen sich mit aus bei beim kann könnte koennte hilft helfen hilfe mir mich uns der die das den dem des ein eine einen einem einer und oder zu zum zur im in am an auf für fuer von vom über ueber ist sind hat haben gibt es noch frage fragen erfahrung erfahrungen tipps tipp ansprechpartner experte experten '
+  + 'thema themen gut gute guten viel viele bitte mal was wie wo welche welcher welches mein meine meinem meinen').split(' '));
+const worte = (t: string) => t.toLowerCase().split(/[^0-9a-zäöüß]+/).filter((w) => w && !STOPP.has(w));
+function wortPasst(w: string, t: string) {
+  if (w === t) return true;
+  const kurz = Math.min(w.length, t.length);
+  if (kurz < 4) return false;
+  let n = 0;
+  while (n < kurz && w[n] === t[n]) n++;
+  return n >= Math.max(4, kurz - 2);
+}
+export function personenSuchen<M extends { interessen?: string[]; hilfe?: string[] }>(frage: string, mitglieder: M[]) {
+  if (!PERSONEN_FRAGE.test(frage)) return [];
+  const fw = worte(frage);
+  const passt = (s: string) => worte(s).some((t) => fw.some((w) => wortPasst(w, t)));
+  return mitglieder.map((m) => ({ ...m, hilfe: (m.hilfe ?? []).filter(passt), interessen: (m.interessen ?? []).filter(passt) }))
+    .filter((p) => p.hilfe.length || p.interessen.length)
+    .sort((a, b) => b.hilfe.length - a.hilfe.length || b.interessen.length - a.interessen.length).slice(0, 8);
+}

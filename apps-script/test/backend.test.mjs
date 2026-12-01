@@ -745,5 +745,18 @@ console.log('Rabenschreck OK');
   ok(rufe('themen_speichern', { interessen: Array.from({ length: 20 }, (_, i) => 'T' + i), hilfe: [] }, klaus.token));
   const k = ok(rufe('mitglieder_uebersicht', {}, admin.token)).find((m) => m.id === klaus.mitgliedId);
   assert.equal(k.interessen.length, 12); assert.deepEqual(k.hilfe, []);
+  // Personensuche im Regel-Assistenten (ohne KI)
+  ok(rufe('themen_speichern', { interessen: ['Segelflug'], hilfe: ['Verbrenner', '3D-Druck'] }, klaus.token));
+  ok(rufe('themen_speichern', { interessen: ['Verbrennermotoren'], hilfe: [] }, admin.token));
+  props.GEMINI_API_KEY = props.GEMINI_API_KEY || 'test';
+  let r = ok(rufe('regeln_frage', { frage: 'Wer kennt sich mit Verbrennern aus?' }, klaus.token));
+  assert.equal(r.personen.length, 2);
+  assert.equal(r.personen[0].id, klaus.mitgliedId, 'Helfer zuerst');
+  assert.deepEqual(r.personen[0].hilfe, ['Verbrenner']);
+  assert.match(r.antwort, /Verbrenner/);
+  assert.ok(!('telefon' in r.personen[0]));
+  r = ok(rufe('regeln_frage', { frage: 'Wer kann mir beim 3D-Druck helfen?' }, klaus.token));
+  assert.deepEqual(r.personen.map((p) => p.id), [klaus.mitgliedId]);
+  console.log('Personensuche OK');
   console.log('Profilfotos OK');
 }

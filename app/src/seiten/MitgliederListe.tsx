@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { NurMitglied } from '../components/Anmelden';
 import { Icon } from '../components/Icon';
 import { Profilbild } from '../components/Profilbild';
@@ -16,6 +16,7 @@ function Inhalt() {
   const { daten, fehler, laedt, neu } = useLaden(() => api<MitgliedKurz[]>('mitglieder_uebersicht'), [s.token]);
   const [suche, setSuche] = useState('');
   const [ansicht, setAnsicht] = useState<'personen' | 'themen'>('personen');
+  const [param, setParam] = useSearchParams();
   const [offen, setOffen] = useState<{ m: MitgliedKurz; bild: string } | null>(null);
 
   const liste = useMemo(() => {
@@ -35,6 +36,14 @@ function Inhalt() {
     if (!m.mini) return;
     try { const b = await api<string>('profilfoto_gross', { id: m.id }); setOffen((o) => (o?.m.id === m.id ? { m, bild: b } : o)); } catch { /* Vorschau reicht */ }
   }
+
+  // Link aus dem Assistenten: /mitglieder?id=… öffnet direkt das Profil
+  useEffect(() => {
+    const id = param.get('id');
+    const m = id && daten?.find((x) => x.id === id);
+    if (m) { void zeigen(m); setParam({}, { replace: true }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [daten, param]);
 
   if (laedt && !daten) return <Laden />;
   if (fehler && !daten) return <Fehler fehler={fehler} nochmal={neu} />;
