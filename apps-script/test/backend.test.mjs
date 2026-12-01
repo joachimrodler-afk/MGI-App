@@ -670,3 +670,65 @@ console.log('Rabenschreck OK');
   assert.equal(z.eid, ''); assert.equal(z.versicherung, '');
   console.log('Nachweise OK');
 }
+
+// ---------------------------------------------------------------- Profilfotos & Mitgliederliste
+{
+  const dateien = {};
+  let nr = 0;
+  ctx.Utilities.newBlob = (bytes, _mime, name) => ({ name, bytes });
+  ctx.Utilities.base64Decode = (s) => [...Buffer.from(s, 'base64')];
+  const ordner = { getId: () => 'pfOrdner', createFile: (b) => { const id = 'pf' + ++nr; dateien[id] = { b, weg: false }; return { getId: () => id }; } };
+  ctx.DriveApp.getFolderById = (id) => { if (id !== 'pfOrdner') throw new Error('falscher Ordner ' + id); return ordner; };
+  ctx.DriveApp.getRootFolder = () => ({ createFolder: () => ordner });
+  ctx.DriveApp.getFileById = (id) => {
+    if (id === props.SHEET_ID) return { getParents: () => ({ hasNext: () => true, next: () => ({ createFolder: (n) => { assert.equal(n, 'MGI-App Mitgliederfotos'); return ordner; } }) }) };
+    const f = dateien[id]; if (!f) throw new Error('keine Datei ' + id);
+    return { setTrashed: (x) => (f.weg = x), getBlob: () => ({ getBytes: () => f.b.bytes.map((x) => (x > 127 ? x - 256 : x)) }) };
+  };
+  const bild = Buffer.from('JPEGBILD').toString('base64');
+  const mini = 'data:image/jpeg;base64,' + Buffer.from('MINI').toString('base64');
+
+  // Liste: Klaus und Admin haben sich angemeldet
+  let liste = ok(rufe('mitglieder_uebersicht', {}, klaus.token));
+  assert.ok(liste.some((m) => m.id === klaus.mitgliedId && m.mini === ''));
+  assert.ok(liste.every((m) => !('hash' in m) && !('salt' in m)), 'keine PIN-Daten');
+  // ohne Einwilligung kein Speichern
+  assert.equal(rufe('profilfoto_speichern', { bild, mini }, klaus.token).ok, false);
+  // ungültige Daten
+  assert.equal(rufe('profilfoto_speichern', { bild: 'kein bild!', mini, einwilligung: true }, klaus.token).ok, false);
+  let ich = ok(rufe('profilfoto_speichern', { bild, mini, einwilligung: true }, klaus.token));
+  assert.equal(props.PROFILFOTO_ORDNER_ID, 'pfOrdner', 'Ordner automatisch angelegt');
+  assert.equal(ich.neuMini, mini); assert.equal(ich.mini, ''); assert.ok(ich.einwilligung);
+  // noch nicht freigegeben -> in der Liste ohne Foto
+  liste = ok(rufe('mitglieder_uebersicht', {}, admin.token));
+  assert.equal(liste.find((m) => m.id === klaus.mitgliedId).mini, '');
+  // nur Admins sehen offene Fotos
+  assert.equal(rufe('profilfotos_offen', {}, klaus.token).ok, false);
+  let offen = ok(rufe('profilfotos_offen', {}, admin.token));
+  assert.equal(offen.length, 1); assert.equal(offen[0].id, klaus.mitgliedId);
+  // wartendes Großbild: nur selbst/Admin
+  assert.match(ok(rufe('profilfoto_gross', { id: klaus.mitgliedId, neu: true }, admin.token)), /^data:image\/jpeg;base64,/);
+  // ablehnen mit Hinweis
+  ok(rufe('profilfoto_entscheiden', { id: klaus.mitgliedId, ok: false, hinweis: 'Bitte ohne Sonnenbrille' }, admin.token));
+  ich = ok(rufe('profilfoto_ich', {}, klaus.token));
+  assert.equal(ich.hinweis, 'Bitte ohne Sonnenbrille'); assert.equal(ich.neuMini, '');
+  assert.equal(dateien.pf1.weg, true, 'abgelehntes Foto gelöscht');
+  // neu aufnehmen und freigeben
+  ok(rufe('profilfoto_speichern', { bild, mini, einwilligung: true }, klaus.token));
+  ok(rufe('profilfoto_entscheiden', { id: klaus.mitgliedId, ok: true }, admin.token));
+  ich = ok(rufe('profilfoto_ich', {}, klaus.token));
+  assert.equal(ich.mini, mini); assert.equal(ich.hinweis, ''); assert.equal(ich.neuMini, '');
+  liste = ok(rufe('mitglieder_uebersicht', {}, admin.token));
+  assert.equal(liste.find((m) => m.id === klaus.mitgliedId).mini, mini);
+  assert.equal(ok(rufe('profilfoto_gross', { id: klaus.mitgliedId }, admin.token)), 'data:image/jpeg;base64,' + bild);
+  // zweites Foto ersetzt das alte erst nach Freigabe
+  ok(rufe('profilfoto_speichern', { bild, mini, einwilligung: true }, klaus.token));
+  assert.equal(ok(rufe('mitglieder_uebersicht', {}, admin.token)).find((m) => m.id === klaus.mitgliedId).mini, mini);
+  ok(rufe('profilfoto_entscheiden', { id: klaus.mitgliedId, ok: true }, admin.token));
+  assert.equal(dateien.pf2.weg, true, 'altes Foto nach Freigabe gelöscht');
+  // löschen (zieht Einwilligung zurück)
+  ich = ok(rufe('profilfoto_loeschen', {}, klaus.token));
+  assert.equal(ich.mini, ''); assert.equal(ich.einwilligung, ''); assert.equal(dateien.pf3.weg, true);
+  assert.equal(rufe('profilfoto_gross', { id: klaus.mitgliedId }, admin.token).ok, false);
+  console.log('Profilfotos OK');
+}

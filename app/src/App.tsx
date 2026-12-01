@@ -36,6 +36,9 @@ const WertungsartEditor = lazy(() => import('./seiten/verwaltung/WertungsartEdit
 const EinstellungenSeite = lazy(() => import('./seiten/verwaltung/Einstellungen'));
 const Mitteilung = lazy(() => import('./seiten/verwaltung/Mitteilung'));
 const Changelog = lazy(() => import('./seiten/verwaltung/Changelog'));
+const Profilfoto = lazy(() => import('./seiten/Profilfoto'));
+const MitgliederListe = lazy(() => import('./seiten/MitgliederListe'));
+const Profilfotos = lazy(() => import('./seiten/verwaltung/Profilfotos'));
 
 function Kopf() {
   const s = useSitzung();
@@ -148,6 +151,9 @@ export default function App() {
             <Route path="/verwaltung/einstellungen" element={<EinstellungenSeite />} />
             <Route path="/verwaltung/mitteilung" element={<Mitteilung />} />
             <Route path="/verwaltung/changelog" element={<Changelog />} />
+            <Route path="/profilfoto" element={<Profilfoto />} />
+            <Route path="/mitglieder" element={<MitgliederListe />} />
+            <Route path="/verwaltung/profilfotos" element={<Profilfotos />} />
             <Route path="*" element={<div className="p-8 text-center">Seite nicht gefunden. <Link className="underline" to="/">Zur Startseite</Link></div>} />
           </Routes>
         </Suspense>

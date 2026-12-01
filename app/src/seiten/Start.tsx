@@ -18,6 +18,33 @@ interface StartDaten {
   wetterstation?: WetterstationAntwort;
   /** nur angemeldet: eigene kommende Arbeitsdienst-Wochen */
   arbeitsdienst?: ArbeitsdienstWoche[];
+  /** nur angemeldet: noch kein (auch kein wartendes) Profilfoto */
+  ohneProfilfoto?: boolean;
+}
+
+const FOTO_SPAETER = 'mgi.profilfoto-spaeter';
+
+/** Hinweis „Profilfoto aufnehmen“ – mit „Später“ für 30 Tage ausblendbar */
+function ProfilfotoHinweis() {
+  const [bis, setBis] = useState(() => Number(localStorage.getItem(FOTO_SPAETER) || 0));
+  if (Date.now() < bis) return null;
+  function spaeter() {
+    const t = Date.now() + 30 * 86400000;
+    localStorage.setItem(FOTO_SPAETER, String(t));
+    setBis(t);
+  }
+  return (
+    <div className="mb-4 flex items-center gap-3 rounded-2xl border-2 border-himmel-200 bg-himmel-50 p-4 dark:border-slate-700 dark:bg-slate-800">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-himmel-100 text-himmel-700 dark:bg-slate-700 dark:text-himmel-200">
+        <Icon name="kamera" />
+      </span>
+      <Link to="/profilfoto" className="min-w-0 flex-1">
+        <span className="block font-bold">Zeig dich den anderen</span>
+        <span className="block text-sm text-slate-600 dark:text-slate-300">Profilfoto für die Mitgliederliste aufnehmen</span>
+      </Link>
+      <button type="button" onClick={spaeter} className="shrink-0 rounded-lg px-2 py-1 text-sm font-semibold text-himmel-700 hover:bg-himmel-100 dark:text-himmel-200">Später</button>
+    </div>
+  );
 }
 
 /** „Du bist seit … Uhr angemeldet“ – robust gegen unerwartete Zeitformate (iPhone/Safari ist da streng) */
@@ -129,6 +156,7 @@ export default function Start() {
       </div>
 
       {s && d?.arbeitsdienst?.[0] && <ArbeitsdienstHinweis w={d.arbeitsdienst[0]} />}
+      {s && d?.ohneProfilfoto && <ProfilfotoHinweis />}
 
       {/* FLUGBUCH – groß und auffällig */}
       <Link to="/flugbuch" className={klassen('mb-4 flex items-center gap-4 rounded-2xl p-5 text-white shadow-lg ring-2 ring-white/40 active:scale-[0.99]',

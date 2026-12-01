@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { LoginFormular } from '../components/Anmelden';
 import { Icon } from '../components/Icon';
 import { Feld, Fehler, Hinweis, Knopf, Schalter, Seite } from '../components/ui';
@@ -174,6 +175,11 @@ export default function Konto() {
                 <p className="text-sm text-slate-500">{s.rolle === 'admin' ? 'Admin (Vorstand / Wertungsrichter)' : 'Mitglied'}</p>
               </div>
             </div>
+            <Link to="/profilfoto" className="karte flex items-center gap-3 p-4">
+              <Icon name="kamera" className="h-6 w-6 text-himmel-600" />
+              <span className="flex-1"><b>Mein Profilfoto</b><span className="block text-sm text-slate-500">für die Mitgliederliste</span></span>
+              <Icon name="rechts" className="h-5 w-5 text-slate-400" />
+            </Link>
             <PushBereich admin={s.rolle === 'admin'} />
             <PinAendern />
             <Knopf art="gefahr" className="w-full" onClick={abmelden}>Abmelden</Knopf>

@@ -6,7 +6,7 @@
 
 | Blatt | Spalten | Inhalt |
 |---|---|---|
-| **Mitglieder** | `id`, `vorname`, `nachname`, `rolle` (mitglied/admin), `sparte` (flug/schiff), `salt`, `hash`, `aktiv` (true/false), `erstellt` | Mitglieder. Der PIN steht **nur als Hash** darin |
+| **Mitglieder** | `id`, `vorname`, `nachname`, `rolle` (mitglied/admin), `sparte` (flug/schiff), `salt`, `hash`, `aktiv` (true/false), `erstellt`, `letzteAnmeldung`, `fotoId`, `fotoMini`, `fotoDatum`, `fotoNeuId`, `fotoNeuMini`, `fotoNeuDatum`, `fotoHinweis`, `fotoEinwilligung` | Mitglieder. Der PIN steht **nur als Hash** darin. `foto*` = freigegebenes Profilfoto (Drive-Datei-ID im privaten Ordner, kleines Vorschaubild als data-URL), `fotoNeu*` = wartet auf Freigabe, `fotoHinweis` = Grund einer Ablehnung, `fotoEinwilligung` = Zeitpunkt der Einwilligung. Die Spalten legt das Backend selbst an |
 | **Sitzungen** | `token`, `mitgliedId`, `ablauf` (ms) | Anmeldungen. Sie laufen nicht ab; sie enden durch Abmelden, neuen PIN oder Deaktivieren. Sitzungen deaktivierter Mitglieder löscht der tägliche Trigger |
 | **Einstellungen** | `schluessel`, `wert` (JSON) | Platzordnung, Notfall-Infos, Kontakte, Windgrenzen, Datenschutztext, Check-in-Dauer |
 | **Wertungsarten** | `id`, `json` | Wertungsarten mit Feldern, Konstanten, Formel und Version |

@@ -209,6 +209,8 @@ Alles weitere findest du unten unter **Mehr**:
 | 📅 **Termine** | Alle Vereinstermine. |
 | 🏆 **Wertung** | Ranglisten der Wettbewerbe – aktualisieren sich live. |
 | 📌 **Schwarzes Brett** | Biete · Suche · Info. Eigene Beiträge kannst du bearbeiten und löschen. |
+| 👥 **Mitglieder** | Wer ist im Verein dabei – mit Namen und Foto. Nur für angemeldete Mitglieder sichtbar. Antippen zeigt das Foto groß. |
+| 📷 **Mein Profilfoto** | Ein echtes Foto von dir aufnehmen (oder aus der Galerie wählen), Ausschnitt mit zwei Fingern zoomen und verschieben, speichern. Die App prüft das Gesicht direkt auf dem Handy, danach gibt der Vorstand das Foto frei. Löschen geht jederzeit. |
 | 🪪 **Meine Nachweise** | Ablaufdatum des Kompetenznachweises A1/A3 (LBA) und ggf. des Kenntnisnachweises des Verbands eintragen – die App erinnert dich 30 und 7 Tage vor Ablauf. e-ID-Nummer und Versicherung kannst du dir als Notiz auf dem Handy speichern. |
 
 <p align="center"><img src="bilder/10-mehr.jpg" width="240" alt="Mehr"></p>

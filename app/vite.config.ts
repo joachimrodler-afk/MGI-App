@@ -22,6 +22,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,woff2}'],
+        // Gesichtserkennung (1,3 MB) nur bei Bedarf laden – nicht bei jedem Mitglied vorab
+        globIgnores: ['**/face-api*.js'],
       },
       manifest: {
         name: 'MGI – Modellbau-Gemeinschaft Ismaning',

@@ -21,6 +21,8 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html'), { denyl
 registerRoute(({ url }) => url.hostname === 'api.open-meteo.com', new NetworkFirst({ cacheName: 'wetter', networkTimeoutSeconds: 6 }));
 // Bilder vom Schwarzen Brett
 registerRoute(({ url }) => url.hostname === 'drive.google.com' && url.pathname.startsWith('/thumbnail'), new CacheFirst({ cacheName: 'brett-bilder' }));
+// Gesichtserkennung für Profilfotos: erst beim ersten Gebrauch laden, dann aus dem Cache
+registerRoute(({ url }) => url.origin === self.location.origin && (/\/face-api[^/]*\.js$/.test(url.pathname) || url.pathname.includes('/modelle/')), new CacheFirst({ cacheName: 'gesichtserkennung' }));
 
 // ---------------------------------------------------------------- Push
 self.addEventListener('push', (event) => {

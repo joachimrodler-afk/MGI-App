@@ -19,6 +19,7 @@ interface DemoDaten {
   checkins: CheckIn[];
   brett: BrettBeitrag[];
   nachweise: Record<string, Nachweise>;
+  profilfotos?: Record<string, { mini: string; gross: string; datum: string; neuMini: string; neuGross: string; neuDatum: string; hinweis: string; einwilligung: string }>;
   arten: Wertungsart[];
   wettbewerbe: Wettbewerb[];
   wertungen: Wertung[];
@@ -213,6 +214,10 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
     autoStunden: db.einstellungen.checkinStunden || 0,
   });
   const ichMitglied = () => db.mitglieder.find((m) => m.id === mitglied().mitgliedId)!;
+  const profilIch = (id: string) => {
+    const p = db.profilfotos?.[id];
+    return { mini: p?.mini ?? '', datum: p?.datum ?? '', neuMini: p?.neuMini ?? '', neuDatum: p?.neuDatum ?? '', hinweis: p?.hinweis ?? '', einwilligung: p?.einwilligung ?? '' };
+  };
   const flugleiterAn = (b: Record<string, unknown>) => {
     const m = ichMitglied();
     if (fl().some((f) => !f.ende && f.mitgliedId === m.id)) throw new ApiFehler('Du bist bereits als Flugleiter angemeldet', 400);
@@ -279,7 +284,7 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
       return fertig({ pin: m.pin });
     }
     case 'start':
-      return fertig({ oeffentlich: true, anwesend: anwesend(), termine: demoTermine().slice(0, 3), bluetti: demoBluetti(), wetterstation: demoStation(), arbeitsdienst: s ? meineArbeitsdienste() : undefined });
+      return fertig({ oeffentlich: true, anwesend: anwesend(), termine: demoTermine().slice(0, 3), bluetti: demoBluetti(), wetterstation: demoStation(), arbeitsdienst: s ? meineArbeitsdienste() : undefined, ohneProfilfoto: s ? !(db.profilfotos?.[s.mitgliedId]?.mini || db.profilfotos?.[s.mitgliedId]?.neuMini) : undefined });
     case 'wetterstation': return fertig(demoStation());
     case 'termine': return fertig(demoTermine());
     case 'bluetti': return fertig(demoBluetti());
@@ -459,6 +464,51 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
       const b = db.brett.find((x) => x.id === d.id);
       if (b && b.verfasserId !== m.mitgliedId && m.rolle !== 'admin') throw new ApiFehler('Nur eigene Beiträge löschen', 403);
       db.brett = db.brett.filter((x) => x.id !== d.id);
+      return fertig(true);
+    }
+    case 'mitglieder_uebersicht': {
+      mitglied();
+      const pf = db.profilfotos ?? {};
+      return fertig(db.mitglieder.filter((m) => m.aktiv).map((m) => ({ id: m.id, vorname: m.vorname, nachname: m.nachname, mini: pf[m.id]?.mini ?? '', fotoDatum: pf[m.id]?.datum ?? '' }))
+        .sort((a, b) => (a.nachname + ' ' + a.vorname).localeCompare(b.nachname + ' ' + b.vorname, 'de')));
+    }
+    case 'profilfoto_ich': return fertig(profilIch(mitglied().mitgliedId));
+    case 'profilfoto_speichern': {
+      const id = mitglied().mitgliedId;
+      if (d.einwilligung !== true) throw new ApiFehler('Bitte zuerst der Veröffentlichung in der Mitgliederliste zustimmen', 400);
+      const pf = (db.profilfotos ??= {});
+      const alt = pf[id] ?? { mini: '', gross: '', datum: '', neuMini: '', neuGross: '', neuDatum: '', hinweis: '', einwilligung: '' };
+      pf[id] = { ...alt, neuMini: String(d.mini), neuGross: 'data:image/jpeg;base64,' + String(d.bild), neuDatum: new Date().toISOString(), hinweis: '', einwilligung: alt.einwilligung || new Date().toISOString() };
+      return fertig(profilIch(id));
+    }
+    case 'profilfoto_loeschen': {
+      const s0 = mitglied();
+      const id = d.id && s0.rolle === 'admin' ? String(d.id) : s0.mitgliedId;
+      if (db.profilfotos) delete db.profilfotos[id];
+      return fertig(id === s0.mitgliedId ? profilIch(id) : true);
+    }
+    case 'profilfoto_gross': {
+      const s0 = mitglied();
+      const p = db.profilfotos?.[String(d.id)];
+      const neu = d.neu === true && (d.id === s0.mitgliedId || s0.rolle === 'admin');
+      const url = neu ? p?.neuGross : p?.gross;
+      if (!url) throw new ApiFehler('Kein Foto vorhanden', 404);
+      return fertig(url);
+    }
+    case 'profilfotos_offen': {
+      admin();
+      return fertig(Object.entries(db.profilfotos ?? {}).filter(([, p]) => p.neuMini).map(([id, p]) => {
+        const m = db.mitglieder.find((x) => x.id === id);
+        return { id, name: m ? `${m.vorname} ${m.nachname}` : id, neuMini: p.neuMini, neuDatum: p.neuDatum, mini: p.mini };
+      }));
+    }
+    case 'profilfoto_entscheiden': {
+      admin();
+      const p = db.profilfotos?.[String(d.id)];
+      if (!p?.neuMini) throw new ApiFehler('Kein wartendes Foto gefunden', 404);
+      if (d.ok === true) Object.assign(p, { mini: p.neuMini, gross: p.neuGross, datum: p.neuDatum, hinweis: '' });
+      else p.hinweis = String(d.hinweis || '').trim() || 'Bitte nimm ein echtes, gut erkennbares Foto von dir auf.';
+      Object.assign(p, { neuMini: '', neuGross: '', neuDatum: '' });
       return fertig(true);
     }
     case 'nachweise': return fertig(db.nachweise[mitglied().mitgliedId] ?? {});

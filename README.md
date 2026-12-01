@@ -19,6 +19,7 @@ Die App der **Modellbau-Gemeinschaft Ismaning e.V.** ist eine Web-App (PWA). Sie
 | **Zugangsanfrage** | Neue Mitglieder fragen in der App Zugang an, ein Admin gibt frei – der PIN wird mit App-Link per WhatsApp/E-Mail verschickt |
 | **Schwarzes Brett** | Biete, Suche und Info mit Fotos und Kontakt-Button. Beiträge laufen nach 60 Tagen ab |
 | **Notfall & Platzordnung** | Notruf 112, Koordinaten zum Vorlesen, Kontakte und Platzordnung, funktioniert auch **offline** |
+| **Mitglieder & Profilfotos** | Mitgliederliste mit Namen und Foto (nur für angemeldete Mitglieder). Echtes Foto per Kamera oder Galerie, Gesichtsprüfung auf dem Handy, Zuschnitt, Freigabe durch den Vorstand |
 | **Nachweise** | Ablaufdaten von EU-Kompetenznachweis A1/A3 (LBA) und Verbands-Kenntnisnachweis mit Push-Erinnerung; e-ID-Nummer und Versicherung als Notiz nur auf dem Gerät |
 | **Push-Nachrichten** | Termine, Mitteilungen wie Platzsperrungen, Ergebnisse, Schwarzes Brett und Nachweise. Jedes Mitglied schaltet selbst ein, was es bekommen will |
 | **Verwaltung** | Zugangsanfragen, Mitglieder mit persönlichem PIN (einmal anmelden, dauerhaft angemeldet), Flugbuch-Übersicht, Wertungsarten und Formeln, Einstellungen, Mitteilungen |
@@ -71,6 +72,7 @@ Unter **Projekteinstellungen → Script-Attribute** die folgenden Einträge anle
 | `SHEET_ID` | ID der Tabelle aus Schritt 1 |
 | `FOTO_ORDNER_ID` | ID des Galerieordners |
 | `BRETT_ORDNER_ID` | ID des Ordners für das Schwarze Brett |
+| `PROFILFOTO_ORDNER_ID` | wird automatisch gesetzt: privater Ordner „MGI-App Mitgliederfotos“ (legt das Backend beim ersten Profilfoto neben der Tabelle an, nicht freigegeben) |
 | `KALENDER_ICS_URL` | Privater iCal-Export-Link aus kalender.digital (Einstellungen → Export/Abonnieren, endet auf `privat.ics?…`) |
 | `BLUETTI_URL` | `http://mgi-ism.ddns.net:8080` |
 | `OEFFENTLICH` | `true`: Kalender, Wetter, Webcam und Ergebnisse sind auch ohne Anmeldung sichtbar. `false`: nur mit Anmeldung |

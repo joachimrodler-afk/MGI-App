@@ -357,3 +357,35 @@ export interface WetterstationAntwort {
   zeit?: string;
   ausCache?: boolean;
 }
+
+/** Eintrag der Mitgliederliste (für alle angemeldeten Mitglieder) */
+export interface MitgliedKurz {
+  id: string;
+  vorname: string;
+  nachname: string;
+  /** freigegebenes Vorschaubild als data-URL ('' = kein Foto) */
+  mini: string;
+  fotoDatum: string;
+}
+
+/** Eigenes Profilfoto (Status) */
+export interface MeinProfilfoto {
+  mini: string;
+  datum: string;
+  /** wartet auf Freigabe */
+  neuMini: string;
+  neuDatum: string;
+  /** Grund der Ablehnung durch den Vorstand */
+  hinweis: string;
+  /** Zeitpunkt der Einwilligung ('' = nicht erteilt) */
+  einwilligung: string;
+}
+
+/** Wartendes Profilfoto (Admin) */
+export interface OffenesProfilfoto {
+  id: string;
+  name: string;
+  neuMini: string;
+  neuDatum: string;
+  mini: string;
+}

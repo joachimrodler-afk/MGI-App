@@ -14,6 +14,13 @@ Admins sind der Vorstand und die Wertungsrichter. Der Admin-Bereich steht unter 
 
 **Super-Admin:** Die Mitglieds-ID in der Script Property `SUPER_ADMIN` ist geschützt – andere Admins können dieses Konto weder ändern, deaktivieren, löschen noch seinen PIN zurücksetzen (gesperrt im Backend). In der Mitgliederliste steht „Super-Admin“. Ändern kann das nur, wer Zugriff auf das Apps-Script-Projekt hat.
 
+## Profilfotos freigeben
+- Lädt ein Mitglied ein Profilfoto hoch, bekommen Admins eine Push-Nachricht; unter *Verwaltung → Profilfotos freigeben* steht die Zahl der wartenden Fotos.
+- Prüfen: **echtes, gut erkennbares Foto der Person** – kein Avatar, keine Grafik, kein fremdes Bild. Die App hat vorher schon geprüft, dass genau ein Gesicht zu sehen ist.
+- **Freigeben** → das Foto erscheint in der Mitgliederliste (ein älteres Foto wird ersetzt und gelöscht). **Ablehnen** (optional mit Grund) → das Foto wird gelöscht, das Mitglied sieht den Grund und kann ein neues aufnehmen.
+- Die Fotos liegen im privaten Drive-Ordner **„MGI-App Mitgliederfotos“** neben der Tabelle (nicht freigegeben, nicht auf der Homepage). Beim Löschen eines Mitglieds werden seine Fotos mit gelöscht.
+- Datenschutz: Das Foto ist freiwillig; das Mitglied willigt vor der ersten Aufnahme ein und kann das Foto jederzeit selbst löschen (damit ist die Einwilligung zurückgenommen). Ein passender Absatz gehört in die Datenschutzerklärung.
+
 ## Wettbewerb durchführen
 1. **Wertung → Neu:** Name, Datum und Anzahl der Durchgänge eingeben, die Wertungsart wählen, optional Klassen, dann die Teilnehmer eintragen. Mehrere Namen kannst du mit Komma getrennt auf einmal eingeben.
 2. **Wertung eintragen:** Teilnehmer und Durchgang wählen und die Werte eingeben. Unten siehst du sofort die Punkte. Nach dem Speichern springt die App zum nächsten Teilnehmer, der in diesem Durchgang noch keine Wertung hat.

@@ -20,6 +20,7 @@
  *   SHEET_ID              ID der Google-Tabelle (Datenbank)
  *   FOTO_ORDNER_ID        Drive-Ordner der Homepage-Galerie
  *   BRETT_ORDNER_ID       Drive-Ordner für Fotos vom Schwarzen Brett (NICHT der Galerieordner)
+ *   PROFILFOTO_ORDNER_ID  privater Ordner für Profilfotos (legt die App beim ersten Foto selbst neben der Tabelle an)
  *   KALENDER_ICS_URL      privater ICS-Link von kalender.digital
  *   BLUETTI_URL           z. B. http://mgi-ism.ddns.net:8080
  *   WETTERSTATION_URL     eigene Wetterstation (ESP32), Standard http://mgi-ism.ddns.net:81/
@@ -52,7 +53,9 @@ var HASH_RUNDEN = 300;
 var ARBEITSLISTE_STANDARD_ID = '1JmdUEeU4ioUFeHaxiUrYIoH8fhXx-LL8zA88nC-rPaA';
 
 var BLAETTER = {
-  Mitglieder: ['id', 'vorname', 'nachname', 'rolle', 'sparte', 'salt', 'hash', 'aktiv', 'erstellt', 'letzteAnmeldung'],
+  // foto*: freigegebenes Profilfoto, fotoNeu*: wartet auf Freigabe; *Mini = kleines Vorschaubild (data-URL, ~8 KB)
+  Mitglieder: ['id', 'vorname', 'nachname', 'rolle', 'sparte', 'salt', 'hash', 'aktiv', 'erstellt', 'letzteAnmeldung',
+    'fotoId', 'fotoMini', 'fotoDatum', 'fotoNeuId', 'fotoNeuMini', 'fotoNeuDatum', 'fotoHinweis', 'fotoEinwilligung'],
   Sitzungen: ['token', 'mitgliedId', 'ablauf'],
   Einstellungen: ['schluessel', 'wert'],
   Wertungsarten: ['id', 'json'],
@@ -121,6 +124,14 @@ var AKTIONEN = {
   mitglied_aendern: { recht: 'admin', fn: mitgliedAendern_ },
   mitglied_loeschen: { recht: 'admin', fn: mitgliedLoeschen_ },
   pin_zuruecksetzen: { recht: 'admin', fn: pinZuruecksetzen_ },
+  // Profilfotos & Mitgliederliste
+  mitglieder_uebersicht: { recht: 'mitglied', fn: mitgliederUebersicht_ },
+  profilfoto_ich: { recht: 'mitglied', fn: profilfotoIch_ },
+  profilfoto_speichern: { recht: 'mitglied', fn: profilfotoSpeichern_ },
+  profilfoto_loeschen: { recht: 'mitglied', fn: profilfotoLoeschen_ },
+  profilfoto_gross: { recht: 'mitglied', fn: profilfotoGross_ },
+  profilfotos_offen: { recht: 'admin', fn: profilfotosOffen_ },
+  profilfoto_entscheiden: { recht: 'admin', fn: profilfotoEntscheiden_ },
   // Infos
   start: { recht: 'offen', fn: start_ },
   termine: { recht: 'lesen', fn: function () { return termine_(); } },
@@ -459,6 +470,7 @@ function mitgliedLoeschen_(d, s) {
     loescheZeilen_('PushAbos', function (r) { return r.mitgliedId === d.id; });
     loescheZeilen_('Nachweise', function (r) { return r.mitgliedId === d.id; });
   });
+  dateiWeg_(m.fotoId); dateiWeg_(m.fotoNeuId);
   return true;
 }
 
@@ -495,6 +507,7 @@ function start_(d, s) {
     try { erg.wetterstation = wetterstation_(); } catch (e) { erg.wetterstation = { erreichbar: false }; }
   }
   if (s) { try { erg.arbeitsdienst = arbeitsdienstMeine_(d, s); } catch (e) { console.error(e); } }
+  if (s) { try { var ich = mitgliedNachId_(s.mitgliedId); erg.ohneProfilfoto = !!ich && !zelle_(ich.fotoId) && !zelle_(ich.fotoNeuId); } catch (e) { console.error(e); } }
   return erg;
 }
 
@@ -1385,6 +1398,136 @@ function anfrageAblehnen_(d, s) {
   mitSperre_(function () {
     aktualisiereZeile_('Anfragen', 'id', d.id, function (r) { r.status = 'abgelehnt'; r.bearbeitet = s.name + ' ' + new Date().toISOString(); return r; });
   });
+  return true;
+}
+
+// =====================================================================
+// Profilfotos & Mitgliederliste
+// =====================================================================
+// Fotos liegen in einem privaten Drive-Ordner (nicht freigegeben). Ausgeliefert werden sie nur über die API
+// an angemeldete Mitglieder. Kleine Vorschaubilder stehen direkt in der Tabelle (Spalten fotoMini/fotoNeuMini).
+
+var MINI_MAX = 45000;      // Zeichen (Zellen-Limit in Google Tabellen: 50.000)
+var FOTO_MAX = 400000;     // Zeichen Base64 (~300 KB)
+
+function profilfotoOrdner_() {
+  var id = prop_('PROFILFOTO_ORDNER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* neu anlegen */ } }
+  // beim ersten Mal neben der Google-Tabelle anlegen (privat, nicht freigegeben)
+  var eltern = DriveApp.getFileById(prop_('SHEET_ID', true)).getParents();
+  var ordner = (eltern.hasNext() ? eltern.next() : DriveApp.getRootFolder()).createFolder('MGI-App Mitgliederfotos');
+  PropertiesService.getScriptProperties().setProperty('PROFILFOTO_ORDNER_ID', ordner.getId());
+  return ordner;
+}
+
+function dateiWeg_(id) {
+  if (!id) return;
+  try { DriveApp.getFileById(String(id)).setTrashed(true); } catch (e) { /* schon weg */ }
+}
+
+function dataUrl_(b64, max, was) {
+  var s = String(b64 || '').replace(/^data:image\/jpeg;base64,/, '');
+  if (!s || !/^[A-Za-z0-9+/=]+$/.test(s)) throw fehler_(was + ' fehlt oder ist ungültig', 400);
+  if (s.length > max) throw fehler_(was + ' ist zu groß', 400);
+  return s;
+}
+
+function profilfotoIch_(d, s) {
+  var m = mitgliedNachId_(s.mitgliedId);
+  if (!m) throw fehler_('Mitglied nicht gefunden', 404);
+  return {
+    mini: zelle_(m.fotoMini), datum: zelle_(m.fotoDatum),
+    neuMini: zelle_(m.fotoNeuMini), neuDatum: zelle_(m.fotoNeuDatum),
+    hinweis: zelle_(m.fotoHinweis), einwilligung: zelle_(m.fotoEinwilligung),
+  };
+}
+
+function profilfotoSpeichern_(d, s) {
+  if (d.einwilligung !== true) throw fehler_('Bitte zuerst der Veröffentlichung in der Mitgliederliste zustimmen', 400);
+  var bild = dataUrl_(d.bild, FOTO_MAX, 'Foto');
+  var mini = 'data:image/jpeg;base64,' + dataUrl_(d.mini, MINI_MAX - 30, 'Vorschaubild');
+  var m = mitgliedNachId_(s.mitgliedId);
+  if (!m) throw fehler_('Mitglied nicht gefunden', 404);
+  var datei = profilfotoOrdner_().createFile(Utilities.newBlob(Utilities.base64Decode(bild), 'image/jpeg', 'profil_' + s.mitgliedId + '_' + Date.now() + '.jpg'));
+  var jetzt = new Date().toISOString();
+  var altNeu = m.fotoNeuId;
+  mitSperre_(function () {
+    aktualisiereZeile_('Mitglieder', 'id', s.mitgliedId, function (r) {
+      r.fotoNeuId = datei.getId(); r.fotoNeuMini = mini; r.fotoNeuDatum = txt_(jetzt); r.fotoHinweis = '';
+      if (!zelle_(r.fotoEinwilligung)) r.fotoEinwilligung = txt_(jetzt);
+      return r;
+    });
+  });
+  dateiWeg_(altNeu);
+  try { pushAnAdmins_('Neues Profilfoto', s.name + ' hat ein Profilfoto hochgeladen – bitte prüfen und freigeben.', '#/verwaltung/profilfotos', s.mitgliedId); } catch (e) { /* Push optional */ }
+  return profilfotoIch_(d, s);
+}
+
+/** Eigenes Foto löschen; Admins können mit d.id das Foto eines anderen Mitglieds löschen */
+function profilfotoLoeschen_(d, s) {
+  var id = d.id && s.rolle === 'admin' ? String(d.id) : s.mitgliedId;
+  var m = mitgliedNachId_(id);
+  if (!m) throw fehler_('Mitglied nicht gefunden', 404);
+  mitSperre_(function () {
+    aktualisiereZeile_('Mitglieder', 'id', id, function (r) {
+      ['fotoId', 'fotoMini', 'fotoDatum', 'fotoNeuId', 'fotoNeuMini', 'fotoNeuDatum', 'fotoHinweis'].forEach(function (k) { r[k] = ''; });
+      if (id === s.mitgliedId) r.fotoEinwilligung = ''; // Einwilligung zurückgezogen
+      return r;
+    });
+  });
+  dateiWeg_(m.fotoId); dateiWeg_(m.fotoNeuId);
+  CacheService.getScriptCache().remove('pf_' + m.fotoId);
+  return id === s.mitgliedId ? profilfotoIch_(d, s) : true;
+}
+
+/** Großes Foto: freigegebenes Foto für alle Mitglieder; das wartende nur für sich selbst und Admins */
+function profilfotoGross_(d, s) {
+  var m = mitgliedNachId_(String(d.id || ''));
+  if (!m) throw fehler_('Mitglied nicht gefunden', 404);
+  var neu = d.neu === true && (m.id === s.mitgliedId || s.rolle === 'admin');
+  var dateiId = zelle_(neu ? m.fotoNeuId : m.fotoId);
+  if (!dateiId) throw fehler_('Kein Foto vorhanden', 404);
+  var cache = CacheService.getScriptCache();
+  var c = cache.get('pf_' + dateiId);
+  if (c) return c;
+  var url = 'data:image/jpeg;base64,' + Utilities.base64Encode(DriveApp.getFileById(dateiId).getBlob().getBytes());
+  if (url.length < 95000) cache.put('pf_' + dateiId, url, 21600);
+  return url;
+}
+
+/** Mitgliederliste für Mitglieder: aktive Mitglieder, die sich schon einmal angemeldet haben */
+function mitgliederUebersicht_() {
+  var sitzung = {};
+  zeilen_('Sitzungen').forEach(function (r) { sitzung[r.mitgliedId] = true; });
+  return zeilen_('Mitglieder')
+    .filter(function (m) { return String(m.aktiv) === 'true' && (!!zelle_(m.letzteAnmeldung) || sitzung[m.id]); })
+    .map(function (m) { return { id: m.id, vorname: m.vorname, nachname: m.nachname, mini: zelle_(m.fotoMini), fotoDatum: zelle_(m.fotoDatum) }; })
+    .sort(function (a, b) { return (a.nachname + ' ' + a.vorname).localeCompare(b.nachname + ' ' + b.vorname, 'de'); });
+}
+
+function profilfotosOffen_() {
+  return zeilen_('Mitglieder').filter(function (m) { return !!zelle_(m.fotoNeuId); }).map(function (m) {
+    return { id: m.id, name: m.vorname + ' ' + m.nachname, neuMini: zelle_(m.fotoNeuMini), neuDatum: zelle_(m.fotoNeuDatum), mini: zelle_(m.fotoMini) };
+  }).sort(function (a, b) { return a.neuDatum.localeCompare(b.neuDatum); });
+}
+
+function profilfotoEntscheiden_(d, s) {
+  var m = mitgliedNachId_(String(d.id || ''));
+  if (!m || !zelle_(m.fotoNeuId)) throw fehler_('Kein wartendes Foto gefunden', 404);
+  var alt = zelle_(m.fotoId), neu = zelle_(m.fotoNeuId);
+  var hinweis = String(d.hinweis || '').trim().slice(0, 200) || 'Bitte nimm ein echtes, gut erkennbares Foto von dir auf.';
+  mitSperre_(function () {
+    aktualisiereZeile_('Mitglieder', 'id', m.id, function (r) {
+      if (d.ok === true) { r.fotoId = r.fotoNeuId; r.fotoMini = r.fotoNeuMini; r.fotoDatum = r.fotoNeuDatum; r.fotoHinweis = ''; }
+      else r.fotoHinweis = hinweis;
+      r.fotoNeuId = ''; r.fotoNeuMini = ''; r.fotoNeuDatum = '';
+      return r;
+    });
+  });
+  if (d.ok === true) { dateiWeg_(alt); CacheService.getScriptCache().remove('pf_' + alt); } else dateiWeg_(neu);
+  try {
+    pushSenden_('anfragen', 'Profilfoto', d.ok === true ? 'Dein Profilfoto wurde freigegeben und ist jetzt in der Mitgliederliste zu sehen.' : 'Dein Profilfoto wurde nicht freigegeben: ' + hinweis, '#/profilfoto', null, m.id);
+  } catch (e) { /* Push optional */ }
   return true;
 }
 
