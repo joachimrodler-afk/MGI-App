@@ -61,8 +61,8 @@ function Inhalt() {
   return (
     <div className="space-y-4">
       <Hinweis>
-        Stell eine Frage zur <b>Vereinssatzung</b> oder zur <b>Flugbetriebsordnung</b> – oder frag, <b>wer sich mit einem Thema auskennt</b> (das sucht die App selbst in den Profilen, ohne KI). Die Antwort kommt von einer KI (Google Gemini) und nur aus diesen beiden Dokumenten –
-        <b> ohne Gewähr</b>. Damit sie konkret antworten kann, kennt sie die aktuelle Lage am Platz (Uhrzeit, Sonnenuntergang, Wind, Anwesende) und ob du im Flugbuch angemeldet bist – aber nicht deinen Namen. Maßgeblich ist immer der Originaltext; im Zweifel entscheidet der Vorstand.
+        Frag zur <b>Satzung</b> oder <b>Flugbetriebsordnung</b>: Die KI (Google Gemini) antwortet nur aus diesen Dokumenten, <b>ohne Gewähr</b> – maßgeblich ist der Originaltext. Sie kennt die Lage am Platz, aber nicht deinen Namen.
+        Oder frag, <b>wer sich mit einem Thema auskennt</b> – das sucht die App ohne KI in den Profilen.
       </Hinweis>
 
       {verlauf.length === 0 && (
