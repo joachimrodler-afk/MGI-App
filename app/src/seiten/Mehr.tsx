@@ -29,7 +29,7 @@ export default function Mehr() {
         <div className="karte divide-y divide-himmel-100 overflow-hidden dark:divide-slate-700">
           <Zeile zu="/konto" icon="person" titel={s ? s.name : 'Anmelden'} text={s ? 'Konto, PIN, Push-Nachrichten' : 'Mit Name und PIN'} />
           {s && <Zeile zu="/mitglieder" icon="personen" titel="Mitglieder" text="Wer ist dabei – mit Foto und Telefon" />}
-          {s && <Zeile zu="/profilfoto" icon="kamera" titel="Mein Profil" text="Foto und Telefonnummer" />}
+          {s && <Zeile zu="/profilfoto" icon="kamera" titel="Mein Profil" text="Foto, Telefon und Stichworte" />}
           {s && <Zeile zu="/nachweise" icon="ausweis" titel="Meine Nachweise" text="Kompetenznachweis A1/A3, e-ID, Versicherung" />}
           {s?.rolle === 'admin' && <Zeile zu="/verwaltung" icon="zahnrad" titel="Verwaltung" text="Mitglieder, Wertungen, Einstellungen" />}
         </div>
