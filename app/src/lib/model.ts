@@ -366,6 +366,8 @@ export interface MitgliedKurz {
   /** freigegebenes Vorschaubild als data-URL ('' = kein Foto) */
   mini: string;
   fotoDatum: string;
+  /** freiwillige Telefonnummer ('' = keine) */
+  telefon?: string;
 }
 
 /** Eigenes Profilfoto (Status) */
@@ -379,6 +381,8 @@ export interface MeinProfilfoto {
   hinweis: string;
   /** Zeitpunkt der Einwilligung ('' = nicht erteilt) */
   einwilligung: string;
+  /** freiwillige Telefonnummer */
+  telefon?: string;
 }
 
 /** Wartendes Profilfoto (Admin) */

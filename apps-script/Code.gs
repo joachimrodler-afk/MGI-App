@@ -55,7 +55,7 @@ var ARBEITSLISTE_STANDARD_ID = '1JmdUEeU4ioUFeHaxiUrYIoH8fhXx-LL8zA88nC-rPaA';
 var BLAETTER = {
   // foto*: freigegebenes Profilfoto, fotoNeu*: wartet auf Freigabe; *Mini = kleines Vorschaubild (data-URL, ~8 KB)
   Mitglieder: ['id', 'vorname', 'nachname', 'rolle', 'sparte', 'salt', 'hash', 'aktiv', 'erstellt', 'letzteAnmeldung',
-    'fotoId', 'fotoMini', 'fotoDatum', 'fotoNeuId', 'fotoNeuMini', 'fotoNeuDatum', 'fotoHinweis', 'fotoEinwilligung'],
+    'fotoId', 'fotoMini', 'fotoDatum', 'fotoNeuId', 'fotoNeuMini', 'fotoNeuDatum', 'fotoHinweis', 'fotoEinwilligung', 'telefon'],
   Sitzungen: ['token', 'mitgliedId', 'ablauf'],
   Einstellungen: ['schluessel', 'wert'],
   Wertungsarten: ['id', 'json'],
@@ -130,6 +130,7 @@ var AKTIONEN = {
   profilfoto_speichern: { recht: 'mitglied', fn: profilfotoSpeichern_ },
   profilfoto_loeschen: { recht: 'mitglied', fn: profilfotoLoeschen_ },
   profilfoto_gross: { recht: 'mitglied', fn: profilfotoGross_ },
+  telefon_speichern: { recht: 'mitglied', fn: telefonSpeichern_ },
   profilfotos_offen: { recht: 'admin', fn: profilfotosOffen_ },
   profilfoto_entscheiden: { recht: 'admin', fn: profilfotoEntscheiden_ },
   // Infos
@@ -1438,8 +1439,22 @@ function profilfotoIch_(d, s) {
   return {
     mini: zelle_(m.fotoMini), datum: zelle_(m.fotoDatum),
     neuMini: zelle_(m.fotoNeuMini), neuDatum: zelle_(m.fotoNeuDatum),
-    hinweis: zelle_(m.fotoHinweis), einwilligung: zelle_(m.fotoEinwilligung),
+    hinweis: zelle_(m.fotoHinweis), einwilligung: zelle_(m.fotoEinwilligung), telefon: zelle_(m.telefon),
   };
+}
+
+/** Freiwillige Telefonnummer (sichtbar für alle angemeldeten Mitglieder); leer = entfernen */
+function telefonSpeichern_(d, s) {
+  var t = String(d.telefon || '').trim().replace(/\s+/g, ' ');
+  if (t) {
+    if (!/^\+?[0-9 ()\/-]+$/.test(t)) throw fehler_('Bitte nur Ziffern, Leerzeichen, +, -, / oder Klammern eingeben', 400);
+    var ziffern = t.replace(/\D/g, '');
+    if (ziffern.length < 6 || ziffern.length > 15) throw fehler_('Die Telefonnummer sieht unvollständig aus', 400);
+  }
+  mitSperre_(function () {
+    aktualisiereZeile_('Mitglieder', 'id', s.mitgliedId, function (r) { r.telefon = t ? txt_(t.slice(0, 30)) : ''; return r; });
+  });
+  return profilfotoIch_(d, s);
 }
 
 function profilfotoSpeichern_(d, s) {
@@ -1501,7 +1516,7 @@ function mitgliederUebersicht_() {
   zeilen_('Sitzungen').forEach(function (r) { sitzung[r.mitgliedId] = true; });
   return zeilen_('Mitglieder')
     .filter(function (m) { return String(m.aktiv) === 'true' && (!!zelle_(m.letzteAnmeldung) || sitzung[m.id]); })
-    .map(function (m) { return { id: m.id, vorname: m.vorname, nachname: m.nachname, mini: zelle_(m.fotoMini), fotoDatum: zelle_(m.fotoDatum) }; })
+    .map(function (m) { return { id: m.id, vorname: m.vorname, nachname: m.nachname, mini: zelle_(m.fotoMini), fotoDatum: zelle_(m.fotoDatum), telefon: zelle_(m.telefon) }; })
     .sort(function (a, b) { return (a.nachname + ' ' + a.vorname).localeCompare(b.nachname + ' ' + b.vorname, 'de'); });
 }
 

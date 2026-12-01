@@ -11,6 +11,33 @@ import type { MeinProfilfoto } from '../lib/model';
 import { alsJpeg, begrenzen, einlesen, GROSS, MINI, startAusschnitt, zuschneiden, type Ausschnitt } from '../lib/profilbild';
 import { useSitzung } from '../lib/sitzung';
 
+/** Freiwillige Telefonnummer – sichtbar für alle angemeldeten Mitglieder */
+function TelefonKarte({ wert, gespeichert }: { wert: string; gespeichert: (p: MeinProfilfoto) => void }) {
+  const [t, setT] = useState(wert);
+  const [sendet, setSendet] = useState(false);
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => setT(wert), [wert]);
+  async function speichern(e: React.FormEvent) {
+    e.preventDefault();
+    setSendet(true); setMeldung(null);
+    try {
+      gespeichert(await api<MeinProfilfoto>('telefon_speichern', { telefon: t }));
+      setMeldung({ ok: true, text: t.trim() ? 'Gespeichert.' : 'Telefonnummer entfernt.' });
+    } catch (x) { setMeldung({ ok: false, text: (x as Error).message }); } finally { setSendet(false); }
+  }
+  return (
+    <form onSubmit={speichern} className="karte space-y-3 p-4">
+      <h2 className="font-bold">Telefonnummer (freiwillig)</h2>
+      <p className="text-sm text-slate-600 dark:text-slate-400">Alle angemeldeten Mitglieder sehen sie in der Mitgliederliste und können dich anrufen, per WhatsApp oder SMS erreichen. Feld leeren und speichern entfernt sie.</p>
+      <div className="flex gap-2">
+        <input type="tel" inputMode="tel" autoComplete="tel" className="eingabe flex-1" value={t} onChange={(e) => setT(e.target.value)} placeholder="z. B. 0170 1234567" maxLength={30} aria-label="Telefonnummer" />
+        <Knopf type="submit" laedt={sendet} disabled={t.trim() === wert}>Speichern</Knopf>
+      </div>
+      {meldung && <Hinweis art={meldung.ok ? 'ok' : 'fehler'}>{meldung.text}</Hinweis>}
+    </form>
+  );
+}
+
 const ANZEIGE = 300; // Kantenlänge des Zuschnitt-Fensters in CSS-Pixeln
 
 /** Zuschnitt: verschieben (ein Finger / Maus), zoomen (zwei Finger, Mausrad, Schieberegler) */
@@ -225,6 +252,8 @@ function Inhalt() {
       </Hinweis>
 
       {(ich.mini || ich.neuMini) && <Knopf art="gefahr" className="w-full" onClick={loeschen} laedt={sendet}>Foto löschen</Knopf>}
+
+      <TelefonKarte wert={ich.telefon ?? ''} gespeichert={setIch} />
       <Link to="/mitglieder" className="block text-center text-sm font-semibold text-himmel-700 underline dark:text-himmel-200">Zur Mitgliederliste</Link>
 
       {gross && (
@@ -238,7 +267,7 @@ function Inhalt() {
 
 export default function Profilfoto() {
   return (
-    <Seite titel="Mein Profilfoto">
+    <Seite titel="Mein Profil">
       <NurMitglied><Inhalt /></NurMitglied>
     </Seite>
   );

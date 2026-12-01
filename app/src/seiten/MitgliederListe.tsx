@@ -7,6 +7,7 @@ import { Fehler, Laden, Leer, Seite, useLaden } from '../components/ui';
 import { api } from '../lib/api';
 import type { MitgliedKurz } from '../lib/model';
 import { useSitzung } from '../lib/sitzung';
+import { smsLink, telLink, whatsappLink } from '../lib/telefon';
 
 function Inhalt() {
   const s = useSitzung()!;
@@ -23,6 +24,7 @@ function Inhalt() {
 
   async function zeigen(m: MitgliedKurz) {
     setOffen({ m, bild: m.mini });
+    if (!m.mini) return;
     try { const b = await api<string>('profilfoto_gross', { id: m.id }); setOffen((o) => (o?.m.id === m.id ? { m, bild: b } : o)); } catch { /* Vorschau reicht */ }
   }
 
@@ -45,22 +47,40 @@ function Inhalt() {
       {liste.length === 0 ? <Leer>Niemand gefunden.</Leer> : (
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {liste.map((m) => (
-            <li key={m.id} className="karte flex flex-col items-center gap-2 px-1 py-3 text-center">
-              <Profilbild src={m.mini} vorname={m.vorname} nachname={m.nachname} groesse={72} onClick={m.mini ? () => void zeigen(m) : undefined} />
-              <span className="text-sm font-semibold leading-tight">{m.vorname}<br />{m.nachname}</span>
+            <li key={m.id}>
+              <button type="button" onClick={() => void zeigen(m)} className="karte flex h-full w-full flex-col items-center gap-2 px-1 py-3 text-center">
+                <Profilbild src={m.mini} vorname={m.vorname} nachname={m.nachname} groesse={72} />
+                <span className="text-sm font-semibold leading-tight">{m.vorname}<br />{m.nachname}</span>
+                {m.telefon && <Icon name="telefon" className="h-4 w-4 text-himmel-600" />}
+              </button>
             </li>
           ))}
         </ul>
       )}
       <p className="px-1 text-xs text-slate-500">
-        Die Liste sehen nur angemeldete Mitglieder. Sie zeigt alle, die sich schon einmal in der App angemeldet haben. Dein eigenes Foto verwaltest du unter{' '}
-        <Link to="/profilfoto" className="underline">Mein Profilfoto</Link>.
+        Die Liste sehen nur angemeldete Mitglieder. Sie zeigt alle, die sich schon einmal in der App angemeldet haben. Dein Foto und deine Telefonnummer verwaltest du unter{' '}
+        <Link to="/profilfoto" className="underline">Mein Profil</Link>.
       </p>
       {offen && (
-        <button type="button" className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-6 text-white" onClick={() => setOffen(null)} aria-label="Schließen">
-          <img src={offen.bild} alt={`${offen.m.vorname} ${offen.m.nachname}`} className="aspect-square w-full max-w-sm rounded-2xl object-cover" />
-          <span className="text-lg font-bold">{offen.m.vorname} {offen.m.nachname}</span>
-        </button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-6" onClick={() => setOffen(null)} role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm space-y-4 text-center text-white" onClick={(e) => e.stopPropagation()}>
+            {offen.bild
+              ? <img src={offen.bild} alt={`${offen.m.vorname} ${offen.m.nachname}`} className="aspect-square w-full rounded-2xl object-cover" />
+              : <Profilbild vorname={offen.m.vorname} nachname={offen.m.nachname} groesse={160} className="mx-auto" />}
+            <p className="text-xl font-bold">{offen.m.vorname} {offen.m.nachname}</p>
+            {offen.m.telefon ? (
+              <>
+                <p className="text-lg">{offen.m.telefon}</p>
+                <div className="grid grid-cols-3 gap-2">
+                  <a href={telLink(offen.m.telefon)} className="flex flex-col items-center gap-1 rounded-xl bg-emerald-600 py-3 font-semibold"><Icon name="telefon" className="h-6 w-6" />Anrufen</a>
+                  <a href={whatsappLink(offen.m.telefon)} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-1 rounded-xl bg-[#25D366] py-3 font-semibold text-slate-900"><Icon name="sprechblase" className="h-6 w-6" />WhatsApp</a>
+                  <a href={smsLink(offen.m.telefon)} className="flex flex-col items-center gap-1 rounded-xl bg-himmel-600 py-3 font-semibold"><Icon name="brief" className="h-6 w-6" />SMS</a>
+                </div>
+              </>
+            ) : <p className="text-sm text-white/70">Keine Telefonnummer hinterlegt.</p>}
+            <button type="button" onClick={() => setOffen(null)} className="w-full rounded-xl bg-white/15 py-3 font-semibold">Schließen</button>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -177,7 +177,7 @@ export default function Konto() {
             </div>
             <Link to="/profilfoto" className="karte flex items-center gap-3 p-4">
               <Icon name="kamera" className="h-6 w-6 text-himmel-600" />
-              <span className="flex-1"><b>Mein Profilfoto</b><span className="block text-sm text-slate-500">für die Mitgliederliste</span></span>
+              <span className="flex-1"><b>Mein Profil</b><span className="block text-sm text-slate-500">Foto und Telefonnummer für die Mitgliederliste</span></span>
               <Icon name="rechts" className="h-5 w-5 text-slate-400" />
             </Link>
             <PushBereich admin={s.rolle === 'admin'} />

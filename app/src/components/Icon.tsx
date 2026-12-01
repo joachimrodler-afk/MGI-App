@@ -31,6 +31,7 @@ const PFADE: Record<string, string> = {
   stift: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   haken: 'M5 12l5 5L20 7',
   minus: 'M5 12h14',
+  brief: 'M3 6h18v12H3zM3 7l9 6 9-6',
   suche: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4',
   x: 'M6 6l12 12M18 6 6 18',
   drucker: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',

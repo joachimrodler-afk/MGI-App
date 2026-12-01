@@ -730,5 +730,13 @@ console.log('Rabenschreck OK');
   ich = ok(rufe('profilfoto_loeschen', {}, klaus.token));
   assert.equal(ich.mini, ''); assert.equal(ich.einwilligung, ''); assert.equal(dateien.pf3.weg, true);
   assert.equal(rufe('profilfoto_gross', { id: klaus.mitgliedId }, admin.token).ok, false);
+  // Telefonnummer
+  assert.equal(rufe('telefon_speichern', { telefon: 'abc' }, klaus.token).ok, false);
+  assert.equal(rufe('telefon_speichern', { telefon: '123' }, klaus.token).ok, false);
+  ich = ok(rufe('telefon_speichern', { telefon: ' 0170  1234567 ' }, klaus.token));
+  assert.equal(ich.telefon, '0170 1234567');
+  assert.equal(ok(rufe('mitglieder_uebersicht', {}, admin.token)).find((m) => m.id === klaus.mitgliedId).telefon, '0170 1234567');
+  ich = ok(rufe('telefon_speichern', { telefon: '' }, klaus.token));
+  assert.equal(ich.telefon, '');
   console.log('Profilfotos OK');
 }

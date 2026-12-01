@@ -19,6 +19,7 @@ interface DemoDaten {
   checkins: CheckIn[];
   brett: BrettBeitrag[];
   nachweise: Record<string, Nachweise>;
+  telefon?: Record<string, string>;
   profilfotos?: Record<string, { mini: string; gross: string; datum: string; neuMini: string; neuGross: string; neuDatum: string; hinweis: string; einwilligung: string }>;
   arten: Wertungsart[];
   wettbewerbe: Wettbewerb[];
@@ -216,7 +217,7 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
   const ichMitglied = () => db.mitglieder.find((m) => m.id === mitglied().mitgliedId)!;
   const profilIch = (id: string) => {
     const p = db.profilfotos?.[id];
-    return { mini: p?.mini ?? '', datum: p?.datum ?? '', neuMini: p?.neuMini ?? '', neuDatum: p?.neuDatum ?? '', hinweis: p?.hinweis ?? '', einwilligung: p?.einwilligung ?? '' };
+    return { mini: p?.mini ?? '', datum: p?.datum ?? '', neuMini: p?.neuMini ?? '', neuDatum: p?.neuDatum ?? '', hinweis: p?.hinweis ?? '', einwilligung: p?.einwilligung ?? '', telefon: db.telefon?.[id] ?? '' };
   };
   const flugleiterAn = (b: Record<string, unknown>) => {
     const m = ichMitglied();
@@ -469,10 +470,18 @@ export async function demoAufruf<T>(aktion: string, d: Record<string, unknown>, 
     case 'mitglieder_uebersicht': {
       mitglied();
       const pf = db.profilfotos ?? {};
-      return fertig(db.mitglieder.filter((m) => m.aktiv).map((m) => ({ id: m.id, vorname: m.vorname, nachname: m.nachname, mini: pf[m.id]?.mini ?? '', fotoDatum: pf[m.id]?.datum ?? '' }))
+      return fertig(db.mitglieder.filter((m) => m.aktiv).map((m) => ({ id: m.id, vorname: m.vorname, nachname: m.nachname, mini: pf[m.id]?.mini ?? '', fotoDatum: pf[m.id]?.datum ?? '', telefon: db.telefon?.[m.id] ?? '' }))
         .sort((a, b) => (a.nachname + ' ' + a.vorname).localeCompare(b.nachname + ' ' + b.vorname, 'de')));
     }
     case 'profilfoto_ich': return fertig(profilIch(mitglied().mitgliedId));
+    case 'telefon_speichern': {
+      const id = mitglied().mitgliedId;
+      const t = String(d.telefon || '').trim().replace(/\s+/g, ' ');
+      if (t && !/^\+?[0-9 ()/-]+$/.test(t)) throw new ApiFehler('Bitte nur Ziffern, Leerzeichen, +, -, / oder Klammern eingeben', 400);
+      if (t && (t.replace(/\D/g, '').length < 6 || t.replace(/\D/g, '').length > 15)) throw new ApiFehler('Die Telefonnummer sieht unvollständig aus', 400);
+      (db.telefon ??= {})[id] = t;
+      return fertig(profilIch(id));
+    }
     case 'profilfoto_speichern': {
       const id = mitglied().mitgliedId;
       if (d.einwilligung !== true) throw new ApiFehler('Bitte zuerst der Veröffentlichung in der Mitgliederliste zustimmen', 400);
