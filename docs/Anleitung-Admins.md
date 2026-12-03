@@ -105,7 +105,7 @@ Unter **Verwaltung → Mitteilung senden** geht eine Push-Nachricht an alle, die
 
 ## Arbeitsdienst-Liste
 
-- Die Liste ist die Google-Tabelle „Arbeitsliste 2027“ in MGI → MGI-App. Das erste Blatt wird gelesen: Kalenderwoche | Zeitraum (z. B. `30.03.–05.04.2026`) | Einsatz | Person 1 | Person 2. Zeilen ohne Kalenderwoche gehören zur Woche darüber.
+- Die Liste ist die Google-Tabelle „Arbeitsliste 2027“ in MGI → MGI-App. Das erste Blatt wird gelesen: Kalenderwoche | Zeitraum (z. B. `30.03.–05.04.2026`) | Einsatz | Person 1 | Person 2 | Person 3. Zeilen ohne Kalenderwoche gehören zur Woche darüber. Jede Personen-Spalte ist ein Platz; steht dort nur „–“, hat dieser Einsatz an der Stelle keinen Platz (z. B. Person 3 gibt es nur bei „Hecke schneiden“ und „Nematoden“).
 - Die Namen werden den Mitgliedern in der App zugeordnet (voller Name, „J. Rodler“ oder eindeutiger Nachname). Nicht zuordenbare Namen stehen im Ausführungsprotokoll des Scripts (`taeglich`).
 - Mitglieder tragen sich in der App ein (Seite Arbeitsdienst); die Tabelle muss dafür **nicht** für sie freigegeben werden. Austragen können nur Admins: in der App über das ✕ am Namen oder direkt in der Tabelle.
 - Neue Einsätze: einfach eine Zeile unter der Woche einfügen (Spalte A und B leer, Einsatz in Spalte C).

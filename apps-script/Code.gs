@@ -2343,6 +2343,7 @@ function nachweisErinnerungen_() {
  * Spalten: Kalenderwoche | Zeitraum "30.03.–05.04.2026" | Einsatz | Person 1 | Person 2 …
  * Zeilen ohne Kalenderwoche gehören zur Woche darüber (weitere Einsätze).
  * Jede Zeile einer Woche ist ein Einsatz mit eigenen Plätzen (Spalten „Person …“).
+ * Steht in einer Personen-Spalte nur „–“, hat der Einsatz dort keinen Platz.
  */
 function arbeitslisteParsen(werte, jahrStandard) {
   var liste = [];
@@ -2367,8 +2368,10 @@ function arbeitslisteParsen(werte, jahrStandard) {
     }
     if (!akt) return;
     if (!z[2] && spalten.every(function (j) { return !z[j]; })) return; // Leerzeile
-    var plaetze = spalten.map(function (j) { return z[j] || ''; });
-    akt.zeilen.push({ zeile: i + 1, einsatz: z[2] || 'Arbeitsdienst', plaetze: plaetze, spalten: spalten.map(function (j) { return j + 1; }) });
+    // „–“ in einer Personen-Spalte = dieser Einsatz hat dort keinen Platz (z. B. Person 3 nur bei Hecke/Nematoden)
+    var offen = spalten.filter(function (j) { return !/^[-–—]$/.test(z[j] || ''); });
+    var plaetze = offen.map(function (j) { return z[j] || ''; });
+    akt.zeilen.push({ zeile: i + 1, einsatz: z[2] || 'Arbeitsdienst', plaetze: plaetze, spalten: offen.map(function (j) { return j + 1; }) });
     if (z[2]) z[2].split(';').forEach(function (e) { e = e.trim(); if (e && akt.einsaetze.indexOf(e) < 0) akt.einsaetze.push(e); });
     plaetze.forEach(function (p) { if (p && akt.personen.indexOf(p) < 0) akt.personen.push(p); });
   });

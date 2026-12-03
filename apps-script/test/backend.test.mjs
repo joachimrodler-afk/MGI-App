@@ -246,6 +246,17 @@ assert.equal(ctx.personZuMitglied('Huber', mg), '2'); // Anna ist inaktiv
 assert.equal(ctx.personZuMitglied('Maier', mg), null); // nicht eindeutig
 assert.equal(ctx.personZuMitglied('Eva Maier', mg), '5');
 assert.equal(ctx.personZuMitglied('Unbekannt', mg), null);
+{
+  const al3 = JSON.parse(JSON.stringify(ctx.arbeitslisteParsen([
+    ['Kalenderwoche', 'Zeitraum', 'Einsatz', 'Person 1', 'Person 2', 'Person 3'],
+    ['KW13', '29.03.–04.04.2027', 'Platzpflege', 'Günter', '', '–'],
+    ['', '', 'Hecke schneiden', 'Joachim', '', ''],
+  ], 2027)));
+  assert.deepEqual(al3[0].zeilen.map((z) => [z.einsatz, z.plaetze, z.spalten]), [
+    ['Platzpflege', ['Günter', ''], [4, 5]],
+    ['Hecke schneiden', ['Joachim', '', ''], [4, 5, 6]],
+  ]);
+}
 console.log('Arbeitsdienst-Parser OK');
 
 // Update: fehlende Spalte wird an ein altes Blatt angehängt

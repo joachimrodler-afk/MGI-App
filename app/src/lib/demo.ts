@@ -632,12 +632,12 @@ function demoArbeitsliste(): DemoAWoche[] {
   mo.setDate(mo.getDate() - ((mo.getDay() + 6) % 7) - 7);
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const kw = (d: Date) => { const t = new Date(d); t.setDate(t.getDate() + 3); const j = new Date(t.getFullYear(), 0, 4); return 1 + Math.round(((t.getTime() - j.getTime()) / 86400000 - 3 + ((j.getDay() + 6) % 7)) / 7); };
-  const extra: Record<number, string[]> = { 1: ['Walzen'], 3: ['Nematoden'], 5: ['Düngen (Herbst)', 'Walzen'] };
+  const extra: Record<number, string[]> = { 1: ['Walzen', 'Hecke schneiden'], 3: ['Nematoden'], 5: ['Düngen (Herbst)', 'Walzen'] };
   let zeile = 2;
   return Array.from({ length: 8 }, (_, i) => {
     const d = new Date(mo); d.setDate(mo.getDate() + i * 14);
     const so = new Date(d); so.setDate(d.getDate() + 6);
-    const einsaetze = ['Platzpflege', ...(extra[i] ?? [])].map((e) => ({ zeile: zeile++, einsatz: e, plaetze: ['', ''] }));
+    const einsaetze = ['Platzpflege', ...(extra[i] ?? [])].map((e) => ({ zeile: zeile++, einsatz: e, plaetze: /Hecke|Nematoden/.test(e) ? ['', '', ''] : ['', ''] }));
     return { kw: 'KW' + kw(d), von: iso(d), bis: iso(so), einsaetze };
   }).map((w, i) => {
     if (i === 0) w.einsaetze[0].plaetze = ['Erika Beispiel', 'Demo Admin'];
