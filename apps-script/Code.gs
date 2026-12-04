@@ -2257,7 +2257,7 @@ function diagnoseRabenschreck() {
   console.log('Ergebnis App: ' + JSON.stringify(rabenschreck_('')));
 }
 
-/** pfad '' = nur Status lesen (Seite /fernsteuerung des Gateways), 'led1on'/'led1off' = schalten */
+/** pfad '' = nur Status lesen (Seite /fernsteuerung des Gateways), 'led1on'/'led1off' = schalten (POST /api/rabenschreck) */
 function rabenschreck_(pfad) {
   var basis = (prop_('RABENSCHRECK_URL') || 'http://mgi-ism.ddns.net/').replace(/\/+$/, '');
   var user = prop_('RABENSCHRECK_USER');
@@ -2268,12 +2268,25 @@ function rabenschreck_(pfad) {
     headers: { Authorization: 'Basic ' + Utilities.base64Encode(user + ':' + pass) },
   };
   try {
-    // Seit dem Flugplatz-Gateway ist "/" die Uebersicht ohne Status-Text, der Status steht unter /fernsteuerung
-    var res = UrlFetchApp.fetch(basis + '/' + (pfad || 'fernsteuerung'), opts);
+    // Flugplatz-Gateway: Status steht unter /fernsteuerung ("/" ist die Uebersicht ohne Status-Text).
+    // Geschaltet wird per POST /api/rabenschreck?on=0|1 (JSON); /led1on und /led1off nehmen nur noch
+    // POST aus dem Browser an und antworten mit einer Weiterleitung (303).
+    var res;
+    if (pfad) {
+      opts.method = 'post';
+      res = UrlFetchApp.fetch(basis + '/api/rabenschreck?on=' + (pfad === 'led1on' ? '1' : '0'), opts);
+    } else {
+      res = UrlFetchApp.fetch(basis + '/fernsteuerung', opts);
+    }
     var code = res.getResponseCode();
     if (code === 401) return { eingerichtet: true, erreichbar: true, aktiv: null, fehler: 'Benutzername oder Passwort der Fernsteuerung falsch' };
     if (code !== 200) return { eingerichtet: true, erreichbar: false, aktiv: null, fehler: 'Antwort ' + code };
-    var aktiv = rabenschreckParsen(res.getContentText());
+    var aktiv;
+    if (pfad) {
+      try { aktiv = JSON.parse(res.getContentText()).rabenschreck === true; } catch (e) { aktiv = null; }
+    } else {
+      aktiv = rabenschreckParsen(res.getContentText());
+    }
     if (pfad && aktiv !== (pfad === 'led1on')) return { eingerichtet: true, erreichbar: true, aktiv: aktiv, fehler: 'Schalten nicht bestätigt' };
     return { eingerichtet: true, erreichbar: true, aktiv: aktiv, zeit: new Date().toISOString() };
   } catch (e) {
