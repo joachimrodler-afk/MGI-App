@@ -44,8 +44,8 @@ export const config = {
   },
 
   bluetti: {
-    /** Original-Webseite des ESP32 (http – wird nur als Link geöffnet) */
-    webUrl: 'http://mgi-ism.ddns.net:8080/',
+    /** Bluetti-Seite des Flugplatz-Gateways (http – wird nur als Link geöffnet) */
+    webUrl: 'http://mgi-ism.ddns.net/bluetti',
   },
 
   /** Arbeitsdienst-Liste (Google-Tabelle im Vereins-Drive) – Mitglieder tragen sich dort ein */

@@ -22,9 +22,9 @@
  *   BRETT_ORDNER_ID       Drive-Ordner für Fotos vom Schwarzen Brett (NICHT der Galerieordner)
  *   PROFILFOTO_ORDNER_ID  privater Ordner für Profilfotos (legt die App beim ersten Foto selbst neben der Tabelle an)
  *   KALENDER_ICS_URL      privater ICS-Link von kalender.digital
- *   BLUETTI_URL           z. B. http://mgi-ism.ddns.net:8080
+ *   BLUETTI_URL           Flugplatz-Gateway, Standard http://mgi-ism.ddns.net
  *   WETTERSTATION_URL     eigene Wetterstation (ESP32), Standard http://mgi-ism.ddns.net:81/
- *   BLUETTI_USER/_PASS    nur falls ENABLE_AUTH in der ESP32-Firmware aktiv ist
+ *   BLUETTI_USER/_PASS    nicht mehr noetig (Bluetti-API des Gateways ist ohne Login)
  *   THINGSPEAK_KANAL      Kanal-ID (optional, für das Verlaufsdiagramm)
  *   THINGSPEAK_READ_KEY   Read-API-Key (nur bei privatem Kanal)
  *   OEFFENTLICH           "true" = Kalender/Wetter/Webcam/Ergebnisse ohne Anmeldung
@@ -37,7 +37,7 @@
  *   APP_URL               Adresse der App (für Links in Push-Nachrichten)
  *   ARBEITSLISTE_ID       Google-Tabelle der Arbeitsdienst-Liste (optional, Standard siehe unten)
  *   TECHNIK_ORDNER_ID     Drive-Ordner für Fotos im Bereich Technik (wird sonst automatisch angelegt)
- *   RABENSCHRECK_URL      Fernsteuerung der Wetterstation, Standard http://mgi-ism.ddns.net/
+ *   RABENSCHRECK_URL      Flugplatz-Gateway, Standard http://mgi-ism.ddns.net/ (Status unter /fernsteuerung)
  *   RABENSCHRECK_USER/_PASS  Web-Login der Fernsteuerung (Passwort nur hier, nie im Code!)
  */
 
@@ -746,7 +746,7 @@ function bluetti_() {
   var c = cache.get('bluetti');
   if (c) return JSON.parse(c);
   var props = PropertiesService.getScriptProperties();
-  var basis = String(prop_('BLUETTI_URL') || 'http://mgi-ism.ddns.net:8080').replace(/\/$/, '');
+  var basis = String(prop_('BLUETTI_URL') || 'http://mgi-ism.ddns.net').replace(/\/$/, '');
   var opts = { muteHttpExceptions: true, followRedirects: true };
   var user = prop_('BLUETTI_USER');
   if (user) opts.headers = { Authorization: 'Basic ' + Utilities.base64Encode(user + ':' + prop_('BLUETTI_PASS')) };
@@ -2244,9 +2244,9 @@ function diagnoseKalender() {
 function diagnoseRabenschreck() {
   var basis = (prop_('RABENSCHRECK_URL') || 'http://mgi-ism.ddns.net/').replace(/\/+$/, '');
   var user = prop_('RABENSCHRECK_USER') || '';
-  console.log('URL: ' + basis + '/ · Benutzer gesetzt: ' + (user ? 'ja (' + user.length + ' Zeichen)' : 'nein') + ' · Passwort gesetzt: ' + (prop_('RABENSCHRECK_PASS') ? 'ja' : 'nein'));
+  console.log('URL: ' + basis + '/fernsteuerung · Benutzer gesetzt: ' + (user ? 'ja (' + user.length + ' Zeichen)' : 'nein') + ' · Passwort gesetzt: ' + (prop_('RABENSCHRECK_PASS') ? 'ja' : 'nein'));
   try {
-    var res = UrlFetchApp.fetch(basis + '/', {
+    var res = UrlFetchApp.fetch(basis + '/fernsteuerung', {
       muteHttpExceptions: true, followRedirects: false,
       headers: { Authorization: 'Basic ' + Utilities.base64Encode(user + ':' + (prop_('RABENSCHRECK_PASS') || '')) },
     });
@@ -2257,7 +2257,7 @@ function diagnoseRabenschreck() {
   console.log('Ergebnis App: ' + JSON.stringify(rabenschreck_('')));
 }
 
-/** pfad '' = nur Status lesen, 'led1on'/'led1off' = schalten */
+/** pfad '' = nur Status lesen (Seite /fernsteuerung des Gateways), 'led1on'/'led1off' = schalten */
 function rabenschreck_(pfad) {
   var basis = (prop_('RABENSCHRECK_URL') || 'http://mgi-ism.ddns.net/').replace(/\/+$/, '');
   var user = prop_('RABENSCHRECK_USER');
@@ -2268,7 +2268,8 @@ function rabenschreck_(pfad) {
     headers: { Authorization: 'Basic ' + Utilities.base64Encode(user + ':' + pass) },
   };
   try {
-    var res = UrlFetchApp.fetch(basis + '/' + pfad, opts);
+    // Seit dem Flugplatz-Gateway ist "/" die Uebersicht ohne Status-Text, der Status steht unter /fernsteuerung
+    var res = UrlFetchApp.fetch(basis + '/' + (pfad || 'fernsteuerung'), opts);
     var code = res.getResponseCode();
     if (code === 401) return { eingerichtet: true, erreichbar: true, aktiv: null, fehler: 'Benutzername oder Passwort der Fernsteuerung falsch' };
     if (code !== 200) return { eingerichtet: true, erreichbar: false, aktiv: null, fehler: 'Antwort ' + code };

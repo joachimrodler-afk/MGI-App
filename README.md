@@ -74,7 +74,7 @@ Unter **Projekteinstellungen → Script-Attribute** die folgenden Einträge anle
 | `BRETT_ORDNER_ID` | ID des Ordners für das Schwarze Brett |
 | `PROFILFOTO_ORDNER_ID` | wird automatisch gesetzt: privater Ordner „MGI-App Mitgliederfotos“ (legt das Backend beim ersten Profilfoto neben der Tabelle an, nicht freigegeben) |
 | `KALENDER_ICS_URL` | Privater iCal-Export-Link aus kalender.digital (Einstellungen → Export/Abonnieren, endet auf `privat.ics?…`) |
-| `BLUETTI_URL` | `http://mgi-ism.ddns.net:8080` |
+| `BLUETTI_URL` | `http://mgi-ism.ddns.net` (Flugplatz-Gateway) |
 | `OEFFENTLICH` | `true`: Kalender, Wetter, Webcam und Ergebnisse sind auch ohne Anmeldung sichtbar. `false`: nur mit Anmeldung |
 | `ERSTER_ADMIN` | `Vorname;Nachname;PIN`, z. B. `Joachim;Rodler;482913`. Der PIN muss 4–8 Ziffern haben. **Nach Schritt 5 wieder löschen!** |
 | `APP_URL` | Adresse der fertigen App aus Schritt 7. Nur für Push nötig, kann später eingetragen werden |
@@ -83,7 +83,6 @@ Diese Attribute sind optional:
 
 | Attribut | Wert |
 |---|---|
-| `BLUETTI_USER`, `BLUETTI_PASS` | Nur nötig, wenn in der ESP32-Firmware `ENABLE_AUTH = true` gesetzt ist |
 | `THINGSPEAK_KANAL` | Kanal-ID für das Verlaufsdiagramm. Leer lassen, dann wird kein Verlauf angezeigt |
 | `THINGSPEAK_READ_KEY` | Nur bei einem privaten ThingSpeak-Kanal |
 | `FCM_SERVICE_ACCOUNT` | Für Push-Nachrichten, siehe Schritt 9 |
@@ -144,7 +143,7 @@ Diese Attribute sind optional:
 - **Wetter:** Die Messwerte kommen direkt von der eigenen Wetterstation (ESP32, `http://mgi-ism.ddns.net:81/`, Script-Attribut `WETTERSTATION_URL` optional). Böen und Vorhersage kommen von Open-Meteo.
 - **Wetter-Verlauf (Ersatz für Wettermonster):** Ein Trigger `wetterSpeichern` schreibt alle 10 Minuten die aktuellen Messwerte ins Blatt **Wetterverlauf** (Rohwerte, ca. 400 Tage). Jeden Morgen (Trigger `taeglich`) werden die fertigen Tage im Blatt **Wettertage** zu Tageswerten (Min/Max/Mittel) verdichtet; die bleiben dauerhaft. Beide Blätter legt das Script selbst an. Der 10-Minuten-Trigger wird beim nächsten stündlichen Lauf automatisch angelegt – `setup()` muss dafür nicht erneut laufen. Ist die Station offline, wird nichts gespeichert (Lücke im Diagramm).
 - **Webcam:** Das Standbild und der Player kommen direkt von IPCamLive. Falls IPCamLive die Adressen ändert, müssen sie in `config.ts` unter `webcam` angepasst werden.
-- **Bluetti:** Der ESP32 ist per `http` erreichbar. Deshalb ruft das Apps Script die Werte ab und gibt sie per `https` an die App weiter. Ist der ESP32 offline, zeigt die App den letzten bekannten Wert. Sicherheitshinweis: Die Firmware hat den Passwortschutz ausgeschaltet (`ENABLE_AUTH = false`), daher kann jeder im Internet `/api/status` lesen. Schalten kann man darüber nichts.
+- **Bluetti:** Der ESP32 ist per `http` erreichbar. Deshalb ruft das Apps Script die Werte ab und gibt sie per `https` an die App weiter. Ist der ESP32 offline, zeigt die App den letzten bekannten Wert. Bluetti und Wetterstation laufen auf einem ESP32 (Repo Flugplatz-Gateway). Die Bluetti-Seiten und `/api/status` sind ohne Login lesbar, schalten kann man darüber nichts. Nur der Rabenschreck (`/fernsteuerung`, `/led1on`, `/led1off`) braucht den Login.
 - **PDF-Export** läuft über die Druckfunktion des Browsers. Dort „Als PDF speichern“ wählen.
 
 ## Entwicklung
